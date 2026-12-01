@@ -23,9 +23,9 @@ typical performance across the workload rather than selecting each Harness's
 best try. The per-task matrix is mandatory, so the aggregate can always be
 traced back to the tasks a Harness solved or missed.
 
-The season remains provisional until every clean-core route qualifies under
-the corrected r4 protocol. An unavailable lane is shown as unavailable, never
-as zero. The six r1 route calls are retained as invalid infrastructure evidence:
+A season is provisional while any Harness lacks a valid result in every slot;
+after correction, both published seasons are provisional for that reason. An
+unavailable lane is shown as unavailable, never as zero. The six r1 route calls are retained as invalid infrastructure evidence:
 the protocol freezer omitted `expected_runtime_reasoning`, so the controller
 rejected every response before scoring. R2 then qualified OMP, Hermes, Atomic,
 and NanoBot but retained OpenCode and Codex as unavailable because Podman
@@ -64,6 +64,27 @@ Infrastructure-invalid runs remain in the append-only JSONL ledger and may be
 replaced in the same slot. A contender is rankable only after every expected
 slot has exactly one valid result. This keeps flaky infrastructure visible
 without rewarding result shopping.
+
+A zero exit with an oracle score does not make a run valid. After the upstream
+classifier, the season runner applies the trial-health check
+(`highlander/trial_health.py`), which reads the Harness's own output and marks
+the run invalid when the Harness reported that it never got to work: an expired
+sign-in (`authentication_unavailable`), a command runner that failed to start
+(`harness_tool_runner_unavailable`), or a sandbox that refused the task folder
+before any file was written (`workspace_refused_by_harness_sandbox`). Each rule
+matches a line the Harness writes, not task content, so a transcript that
+quotes `HTTP 401` from task data stays valid.
+
+Published bundles are never edited. When the check finds runs that were
+published as valid, `tools/hb-evidence.py audit-season <bundle>` lists them and
+`export-correction` writes a sibling correction bundle: an append-only
+reclassification ledger, the regenerated leaderboard, and a sealed manifest
+naming the original bundle's manifest SHA-256. A ledger entry can only change a
+valid run to invalid; the original row stays in `results.jsonl`, and more than
+one valid row per slot is still rejected. `verify-correction` re-verifies the
+original, checks every ledger entry against its quoted transcript line, and
+recomputes the corrected leaderboard. The two current corrections are
+summarized in [results/README.md](../results/README.md#season-corrections).
 
 ## Views
 

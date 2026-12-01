@@ -1,0 +1,10 @@
+{
+  "correction_id": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1",
+  "original_bundle": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4",
+  "original_manifest_sha256": "3c7e389a1df3339881083bab87de1a2374b7b0cfa8e32cf782575abea512c131",
+  "reason": "These runs were published as valid because the harness exited 0 and the oracle scored the workspace, but the harness's own output shows it never got to work. The trial-health check names each reason; the original rows and bytes are unchanged.",
+  "reclassification_ledger": "reclassifications.jsonl",
+  "reclassified_run_count": 51,
+  "schema_version": 1,
+  "season_id": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4"
+}

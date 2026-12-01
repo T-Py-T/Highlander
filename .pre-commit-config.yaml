@@ -61,3 +61,15 @@ repos:
         entry: python3 tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
         language: system
         pass_filenames: false
+
+      - id: highlander-gpt56-season-correction
+        name: Verify GPT-5.6 season correction
+        entry: python3 tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1
+        language: system
+        pass_filenames: false
+
+      - id: highlander-gpt54-season-correction
+        name: Verify GPT-5.4 season correction
+        entry: python3 tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
+        language: system
+        pass_filenames: false

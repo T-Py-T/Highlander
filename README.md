@@ -8,7 +8,7 @@ Give six agents one repository, one task, and one frozen model, and the diffs st
 
 ![GPT-5.4 hard coding and DevOps season, regenerated from the retained bundle](docs/assets/gpt54-hard-season-results.svg)
 
-The figure above is the committed SVG for `hb-devhard-hardcore-v1-gpt-5.4-medium-r1`. A second existing chart, for the earlier single-task pilot, is [`docs/assets/harnessbench-task-043-results.svg`](docs/assets/harnessbench-task-043-results.svg). There is no hosted demo and no web leaderboard.
+The figure above is the committed SVG for `hb-devhard-hardcore-v1-gpt-5.4-medium-r1` after its correction. A second existing chart, for the earlier single-task pilot, is [`docs/assets/harnessbench-task-043-results.svg`](docs/assets/harnessbench-task-043-results.svg). There is no hosted demo and no web leaderboard.
 
 ## Why try it
 
@@ -72,18 +72,29 @@ python3 ../../tools/hb-leaderboard.py \
   --format markdown
 ```
 
-Regenerating that markdown reproduces the committed [`leaderboard.md`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1/leaderboard.md). Names and versions below are the season manifest; scores are the regenerated ranking.
+Regenerating that markdown reproduces the committed [`leaderboard.md`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1/leaderboard.md) as published. That published table ranked Hermes 4th and NanoBot 5th. Both were wrong: those harnesses exited cleanly after failing to start work, so their untouched repositories were scored as results.
+
+The sibling correction bundle [`results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1) records those runs as invalid in a reclassification ledger and leaves the published bundle byte-identical:
+
+```sh
+python3 tools/hb-evidence.py audit-season \
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+python3 tools/hb-evidence.py verify-correction \
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
+```
+
+`audit-season` lists each run the trial-health check marks invalid, with its reason and transcript line. Names and versions below are the season manifest; scores are the corrected ranking.
 
 | Rank | Harness | Overall | Stddev | Valid slots |
 |---:|---|---:|---:|---:|
 | 1 | Codex CLI 0.147.0 | 0.9299 | 0.0880 | 27/27 |
 | 2 | OpenCode 1.18.15 | 0.9244 | 0.0896 | 27/27 |
 | 3 | Oh My Pi 17.2.10 | 0.8968 | 0.1528 | 27/27 |
-| 4 | Hermes Agent 0.20.0 | 0.7533 | 0.2943 | 27/27 |
-| 5 | NanoBot 0.1.5.post3 | 0.1801 | 0.0775 | 27/27 |
-| — | Atomic 0.9.15 | 0.9158 valid-only | 0.0985 | 26/27, unranked |
+| — | Atomic 0.9.15 | 0.9158 valid-only | 0.0985 | 26/27, unranked: one repeated timeout |
+| — | Hermes Agent 0.20.0 | 0.9236 valid-only | 0.0973 | 20/27, unranked: 7 runs ended on an expired sign-in |
+| — | NanoBot 0.1.5.post3 | 0.2084 valid-only | 0.0652 | 6/27, unranked: 21 runs refused by its sandbox |
 
-Codex CLI's lead over OpenCode is smaller than either harness's dispersion. Read it as a version-bound observation, not a winner. Atomic kept one invalid slot, so it is shown and not ranked. Per-task ranges are in the regenerated markdown.
+Codex CLI's lead over OpenCode is smaller than either harness's dispersion. Read it as a version-bound observation, not a winner. A harness is ranked only when every slot holds a valid run, so unranked rows are shown with their reason and their valid-only scores are not comparable. NanoBot's sandbox refused the task folder that the prompt names, which is a fault in Highlander's setup rather than NanoBot's work. Per-task ranges are in the corrected markdown.
 
 Each directory under `trials/` holds that attempt's diff, result, native transcript, tool ledger, and control proof. Disagree with a cell by reading the trial, not by arguing with the table.
 
@@ -92,7 +103,7 @@ Each directory under `trials/` holds that attempt's diff, result, native transcr
 What the commands above establish, and what they do not:
 
 - **No hosted demo, no external user.** Results are files in this repository. Nobody else's reproduction of a season is published here.
-- **Both seasons are provisional.** `verify-season` and `leaderboard.md` label the GPT-5.4 bundle `provisional`. The season manifest's own status is `frozen_pending_runtime_qualification`. The companion season `results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4` carries the same manifest status and is not pooled with GPT-5.4. This page does not restate its scores; re-run `verify-season` on that directory yourself. Process and combined scores stay null until a process judge exists.
+- **Both seasons are provisional.** A season is provisional while any harness lacks a valid run in every slot, and both seasons have unranked harnesses after correction. The companion season `results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4` is not pooled with GPT-5.4 and has its own correction bundle beside it. This page does not restate its scores; [`results/README.md`](results/README.md) summarizes the correction, and `verify-correction` checks it. Process and combined scores stay null until a process judge exists.
 - **The real-harness path was not run.** It needs a local OCI runtime, images from `python3 tools/clean-room.py`, your own provider credentials, and paid model calls. `--execute` on a real spec is that spend. [docs/CLEAN-ROOM.md](docs/CLEAN-ROOM.md) and [docs/SEASON-RUNBOOK.md](docs/SEASON-RUNBOOK.md) describe it. They are not a claim that it was exercised while writing this page.
 - **Other bundles.** `results/hb-devhard-043-gpt54-medium-host4-r1` is the single-task pilot behind the second SVG. `results/fake-t002-protocol-r1` is a model-free protocol fixture. [`results/README.md`](results/README.md) says what each one does not establish.
 

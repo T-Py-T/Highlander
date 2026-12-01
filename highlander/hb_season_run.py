@@ -19,6 +19,7 @@ from .cleanroom import CleanRoom
 from .hb_clean import SUPPORTED_HARNESSES, execute_clean_adapter
 from .hb_pilot import classify_harnessbench_result, verify_frozen_protocol
 from .season import aggregate_season, leaderboard_markdown
+from .trial_health import assess_trial_health
 
 
 AUTH_FAILURE_MARKERS = (
@@ -30,6 +31,7 @@ AUTH_FAILURE_MARKERS = (
     "no credential",
     "please login",
     "please log in",
+    "token is expired",
 )
 
 SOURCE_FILES = (
@@ -37,6 +39,7 @@ SOURCE_FILES = (
     "highlander/hb_clean.py",
     "highlander/hb_season_run.py",
     "highlander/season.py",
+    "highlander/trial_health.py",
     "tools/hb-clean-adapter.py",
     "tools/hb-season.py",
 )
@@ -584,24 +587,13 @@ def _execute_trial(
         if (trial_dir / "native" / "control-proof.json").is_file()
         else None
     )
-    if (
-        classification["qualification"] == "valid"
-        and isinstance(proof, dict)
-        and proof.get("runtime_conflict")
-    ):
-        classification = {
-            "qualification": "invalid",
-            "invalid_reason": "observed_model_control_conflict",
-            "outcome_score": None,
-            "process_status": "not_evaluated",
-            "process_score": None,
-            "combined_score": None,
-        }
-    error_text = (outer_stdout + b"\n" + outer_stderr).decode("utf-8", errors="replace").lower()
-    if classification["qualification"] == "invalid" and any(
-        marker in error_text for marker in AUTH_FAILURE_MARKERS
-    ):
-        classification["invalid_reason"] = "authentication_unavailable"
+    classification = qualify_trial(
+        classification,
+        harness_id=harness_id,
+        native_dir=trial_dir / "native",
+        control_proof=proof,
+        controller_output=outer_stdout + b"\n" + outer_stderr,
+    )
 
     workspace = Path(str(payload.get("workspace", ""))) if payload.get("workspace") else None
     final_workspace = None
@@ -651,6 +643,53 @@ def _execute_trial(
         flush=True,
     )
     return row
+
+
+def qualify_trial(
+    classification: dict[str, Any],
+    *,
+    harness_id: str,
+    native_dir: Path,
+    control_proof: dict[str, Any] | None,
+    controller_output: bytes,
+) -> dict[str, Any]:
+    """Apply the season's demotions after the upstream classifier.
+
+    A clean exit with an oracle score is not proof the harness worked: the
+    trial-health check can still demote it from the harness's own output.
+    """
+
+    demotion: dict[str, Any] | None = None
+    if classification["qualification"] == "valid":
+        if isinstance(control_proof, dict) and control_proof.get("runtime_conflict"):
+            demotion = {"invalid_reason": "observed_model_control_conflict"}
+        else:
+            issue = assess_trial_health(harness_id, native_dir)
+            if issue is not None:
+                demotion = {
+                    "invalid_reason": issue.reason,
+                    "trial_health": {
+                        **issue.as_dict(),
+                        "file": f"native/{issue.file}",
+                    },
+                }
+    if demotion is not None:
+        classification = {
+            "qualification": "invalid",
+            "outcome_score": None,
+            "process_status": "not_evaluated",
+            "process_score": None,
+            "combined_score": None,
+            **demotion,
+        }
+    error_text = controller_output.decode("utf-8", errors="replace").lower()
+    if (
+        classification["qualification"] == "invalid"
+        and classification.get("invalid_reason") != "authentication_unavailable"
+        and any(marker in error_text for marker in AUTH_FAILURE_MARKERS)
+    ):
+        classification = {**classification, "invalid_reason": "authentication_unavailable"}
+    return classification
 
 
 def _write_season_summary(

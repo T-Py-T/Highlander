@@ -45,7 +45,9 @@ def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
 
 
 def aggregate_season(
-    manifest: dict[str, Any], rows: Iterable[dict[str, Any]]
+    manifest: dict[str, Any],
+    rows: Iterable[dict[str, Any]],
+    reclassifications: Iterable[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     """Validate result rows and calculate capability and reliability views.
 
@@ -53,6 +55,10 @@ def aggregate_season(
     run may be followed by one valid replacement in the same slot; every run
     remains in the ledger under a unique ``run_id``. More than one valid row in
     a slot is rejected so a poor result can never be silently rerun.
+
+    ``reclassifications`` is a correction ledger that can only demote a valid
+    run to invalid after publication. The original row stays in ``rows``; the
+    ledger changes how it counts, never what was recorded.
     """
 
     _validate_manifest(manifest)
@@ -63,6 +69,7 @@ def aggregate_season(
     known_tasks = set(task_ids)
     known_harnesses = set(harness_ids)
     seen_runs: set[str] = set()
+    validated: list[dict[str, Any]] = []
     cells: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
 
     for index, original in enumerate(rows, start=1):
@@ -76,6 +83,20 @@ def aggregate_season(
         if row["run_id"] in seen_runs:
             raise SeasonError(f"duplicate run_id: {row['run_id']}")
         seen_runs.add(row["run_id"])
+        validated.append(row)
+
+    demoted = _validate_reclassifications(reclassifications, validated, season_id)
+    reclassified: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for row in validated:
+        entry = demoted.get(row["run_id"])
+        if entry is not None:
+            row = {
+                **row,
+                "qualification": "invalid",
+                "outcome_score": None,
+                "invalid_reason": entry["invalid_reason"],
+            }
+            reclassified[row["harness_id"]][entry["invalid_reason"]] += 1
         key = (row["harness_id"], row["task_id"], row["attempt"])
         cells[key].append(row)
 
@@ -187,7 +208,7 @@ def aggregate_season(
             row["harness_id"],
         )
     )
-    return {
+    summary: dict[str, Any] = {
         "schema_version": 1,
         "season_id": season_id,
         "pack_id": manifest["pack_id"],
@@ -195,6 +216,12 @@ def aggregate_season(
         "ranking_contract": manifest["scoring"],
         "contenders": contenders,
     }
+    if demoted:
+        summary["reclassifications"] = {
+            harness_id: dict(sorted(reasons.items()))
+            for harness_id, reasons in sorted(reclassified.items())
+        }
+    return summary
 
 
 def leaderboard_markdown(summary: dict[str, Any]) -> str:
@@ -231,6 +258,25 @@ def leaderboard_markdown(summary: dict[str, Any]) -> str:
             "",
             f"Overall follows the frozen primary rule `{primary}`. Incomplete contenders are shown but never ranked.",
             "",
+        ]
+    )
+    if summary.get("reclassifications"):
+        lines.extend(
+            [
+                "## Reclassified runs",
+                "",
+                "These runs were published as valid and are counted as invalid by a later correction ledger. Their original rows are unchanged.",
+                "",
+                "| Harness | Invalid reason | Runs |",
+                "|---|---|---:|",
+            ]
+        )
+        for harness_id, reasons in summary["reclassifications"].items():
+            for reason, count in reasons.items():
+                lines.append(f"| {harness_id} | `{reason}` | {count} |")
+        lines.append("")
+    lines.extend(
+        [
             "## Per-task outcome scores",
             "",
             "Each cell is the task mean followed by the worst–best attempt range. A single value means all valid attempts matched.",
@@ -323,6 +369,35 @@ def _validate_result_row(
         raise SeasonError(f"result line {index} intervention_count must be non-negative")
     row["intervention_count"] = interventions
     return row
+
+
+def _validate_reclassifications(
+    entries: Iterable[dict[str, Any]], rows: list[dict[str, Any]], season_id: str
+) -> dict[str, dict[str, Any]]:
+    by_run = {row["run_id"]: row for row in rows}
+    demoted: dict[str, dict[str, Any]] = {}
+    for index, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict) or entry.get("schema_version") != 1:
+            raise SeasonError(f"reclassification line {index} must be a schema_version 1 object")
+        for field in ("run_id", "season_id", "invalid_reason"):
+            if not isinstance(entry.get(field), str) or not entry[field]:
+                raise SeasonError(f"reclassification line {index} requires string {field}")
+        if entry["season_id"] != season_id:
+            raise SeasonError(f"reclassification line {index} belongs to a different season")
+        if entry.get("from_qualification") != "valid" or entry.get("to_qualification") != "invalid":
+            raise SeasonError(
+                f"reclassification line {index} may only change valid to invalid"
+            )
+        run_id = entry["run_id"]
+        if run_id in demoted:
+            raise SeasonError(f"duplicate reclassification for run_id: {run_id}")
+        original = by_run.get(run_id)
+        if original is None:
+            raise SeasonError(f"reclassification names unknown run_id: {run_id}")
+        if original["qualification"] != "valid":
+            raise SeasonError(f"reclassification names a run that is not valid: {run_id}")
+        demoted[run_id] = entry
+    return demoted
 
 
 def _rank_key(row: dict[str, Any]) -> tuple[Any, ...]:
