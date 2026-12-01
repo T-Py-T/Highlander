@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title description">
   <title id="title">GPT-5.4 hard coding and DevOps harness results</title>
-  <desc id="description">A sorted table of three ranked harnesses and three unranked harnesses across nine HarnessBench tasks and three attempts per task, after the published correction. Codex ranks first, followed by OpenCode and OMP. Atomic (26 of 27 valid slots), Hermes (20 of 27, expired sign-ins) and NanoBot (6 of 27, sandbox refused the task folder) are unranked.</desc>
+  <desc id="description">A sorted table of three ranked harnesses and three unranked harnesses across nine HarnessBench tasks and three attempts per task, after the published correction. Codex ranks first, followed by OpenCode and OMP. Atomic (26 of 27 valid slots), Hermes (20 of 27, expired sign-ins) and NanoBot (6 of 27, a setup fault: the prompt names a host folder its container lacks) are unranked.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#071321"/>
@@ -107,6 +107,6 @@
     <rect x="72" y="748" width="1056" height="118" rx="18" fill="#172c45" stroke="#294463"/>
     <text x="96" y="782" fill="#f1f7fd" font-size="18" font-weight="700">Observed rank, not a universal winner claim. Unranked harnesses lack a valid run in every slot.</text>
     <text x="96" y="811" fill="#a9bdd5" font-size="17">Atomic: one repeated 1,200-second timeout. Hermes: 7 runs ended on an expired sign-in.</text>
-    <text x="96" y="838" fill="#a9bdd5" font-size="17">NanoBot: 21 runs were refused by its own sandbox, which blocked the task folder the prompt names.</text>
+    <text x="96" y="838" fill="#a9bdd5" font-size="17">NanoBot: 21 runs hit a setup fault: the prompt names a host folder its container does not have.</text>
   </g>
 </svg>

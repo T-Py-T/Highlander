@@ -1,8 +1,7 @@
 """Clean-exit setup failures are found from the harness's own output.
 
-Source: the approved plan to correct the published seasons. Hermes, Codex and
-NanoBot runs exited 0 after never getting to work and were scored at the
-untouched-repository floor. Fixtures are the real retained trials.
+Hermes, Codex and NanoBot runs exited 0 after never getting to work and were
+scored at the untouched-repository floor. Fixtures are the real retained trials.
 """
 
 import unittest

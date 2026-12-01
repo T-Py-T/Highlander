@@ -699,7 +699,7 @@ def verify_correction_bundle(bundle: str | Path) -> dict[str, Any]:
                 raise PilotEvidenceError(f"ledger {field} disagrees with run {row['run_id']}")
         if entry.get("original_outcome_score") != row.get("outcome_score"):
             raise PilotEvidenceError(f"ledger score disagrees with run {row['run_id']}")
-        _verify_ledger_evidence(source, entry)
+        _verify_ledger_evidence(source, entry, f"{row['artifact_path']}/native/")
     observed = _correction_summary(source, ledger)
     published = _load_json(root / "leaderboard.json", "corrected leaderboard")
     for key in _CORRECTION_LEADERBOARD_KEYS:
@@ -727,7 +727,7 @@ def _correction_summary(source: Path, ledger: list[dict[str, Any]]) -> dict[str,
         raise PilotEvidenceError(f"reclassification ledger rejected: {exc}") from exc
 
 
-def _verify_ledger_evidence(source: Path, entry: dict[str, Any]) -> None:
+def _verify_ledger_evidence(source: Path, entry: dict[str, Any], native_prefix: str) -> None:
     evidence = entry.get("evidence")
     if not isinstance(evidence, dict):
         raise PilotEvidenceError(f"ledger entry lacks evidence: {entry.get('run_id')}")
@@ -735,6 +735,10 @@ def _verify_ledger_evidence(source: Path, entry: dict[str, Any]) -> None:
     line = evidence.get("line")
     if relative.is_absolute() or ".." in relative.parts or not isinstance(line, int) or line < 1:
         raise PilotEvidenceError(f"ledger evidence path is unsafe: {entry.get('run_id')}")
+    if not relative.as_posix().startswith(native_prefix):
+        raise PilotEvidenceError(
+            f"ledger evidence lies outside the run's own trial: {entry.get('run_id')}"
+        )
     path = source / relative
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
     text = str(evidence.get("text", ""))

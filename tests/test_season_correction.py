@@ -1,9 +1,8 @@
 """Published seasons are corrected by sibling bundles, never by edits.
 
-Source: the approved plan to correct the published seasons. The audit must
-find exactly the clean-exit failures counted in the retained transcripts, the
-correction ledger can only demote, and a correction must not verify once its
-ledger or its original changes. Fixtures are the real retained bundles.
+The audit must find exactly the clean-exit failures counted in the retained
+transcripts, the correction ledger can only demote, and a correction must not
+verify once its ledger or its original changes. Fixtures are the real retained bundles.
 """
 
 import json
@@ -83,7 +82,13 @@ class ReclassificationLedgerTests(unittest.TestCase):
         self.assertEqual(by_harness["hermes"]["invalid_attempt_count"], 7)
         self.assertIsNone(by_harness["nanobot"]["rank"])
         self.assertEqual(by_harness["nanobot"]["valid_result_count"], 6)
-        self.assertEqual(len(self.rows), 200)
+        named = {entry["run_id"] for entry in self.ledger}
+        original = load_jsonl(RESULTS / GPT54 / "results.jsonl")
+        self.assertEqual(
+            [(row["qualification"], row["outcome_score"]) for row in self.rows if row["run_id"] in named],
+            [(row["qualification"], row["outcome_score"]) for row in original if row["run_id"] in named],
+        )
+        self.assertTrue(all(row["qualification"] == "valid" for row in self.rows if row["run_id"] in named))
 
     def test_ledger_cannot_name_a_missing_or_invalid_run_or_promote(self):
         invalid_run = next(row for row in self.rows if row["qualification"] == "invalid")
@@ -142,9 +147,13 @@ class CorrectionVerificationTests(unittest.TestCase):
         def change_quoted_line(entries):
             entries[0]["evidence"]["line"] += 1
 
+        def cite_another_trial(entries):
+            entries[0]["evidence"] = dict(entries[1]["evidence"])
+
         for change, message in (
             (point_at_other_run, "disagrees"),
             (change_quoted_line, "evidence line not found"),
+            (cite_another_trial, "outside the run's own trial"),
         ):
             with self.subTest(change=change.__name__):
                 shutil.rmtree(self.bundle)
