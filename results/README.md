@@ -2,6 +2,8 @@
 
 Highlander results are evidence packages, not just leaderboard numbers. The purpose of publishing them is to show how the same model behaved when the harness changed.
 
+To fetch only one bundle instead of the full tree, use the sparse-checkout recipes in [docs/QUICKSTART.md](../docs/QUICKSTART.md#pick-a-checkout).
+
 ## Experimental rule
 
 For a primary comparison, every result in a match must use the same exact model, provider route, model parameters, context/turn limits, task version, repository base SHA, and acceptance tests. The harness may change. Record the harness's tools, MCP servers, memory, permissions, subagents, prompt handling, and recovery behavior.

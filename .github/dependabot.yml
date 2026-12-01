@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Action pins in .github/workflows/*.yml (full commit SHAs with version comments).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+
+  # Hook revisions in .pre-commit-config.yaml (currently gitleaks).
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3

@@ -4,6 +4,8 @@ Keep changes small, reviewable, and honest about what they establish. Highlander
 
 Before making claims about scope, execution, or evidence, review the [open problems inventory](docs/OPEN_PROBLEMS.md). For vulnerability reports and evidence-safe disclosure, see [Security policy](SECURITY.md).
 
+New to the project? Start with the [quickstart](docs/QUICKSTART.md), which also has smaller-checkout recipes.
+
 ## Local setup and gate
 
 Use Python 3.11 or newer from the repository root. A minimal setup is:
@@ -26,6 +28,14 @@ Run the complete local gate:
 ```sh
 pre-commit run --all-files --verbose
 ```
+
+## Where to help
+
+Open issues labeled `wayfinder:task` are scoped work with acceptance criteria; comment on one before starting. Issues labeled `wayfinder:map` or `wayfinder:grilling` are maintainer planning: discuss there, but expect decisions to come from the maintainers. Documentation fixes and bug reports need no label.
+
+## Dependabot
+
+[`.github/dependabot.yml`](.github/dependabot.yml) proposes weekly updates for GitHub Actions pins and `pre-commit` hook revisions. For each update PR, run `pre-commit run --all-files` (it includes the unit tests and `doctor` on the fake match) and merge only when it passes. Retained season manifests pin their own harness versions; Dependabot never touches them.
 
 ## Pull requests
 

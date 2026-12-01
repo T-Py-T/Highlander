@@ -6,6 +6,8 @@
 
 Give six agents one repository, one task, and one frozen model, and the diffs still diverge. Highlander is the gauntlet that keeps the model as a control and scores what the harness did with it: tools, memory, permissions, recovery, and the receipts. You can inspect a published season, or run a free fake match, without an account.
 
+New here? [docs/QUICKSTART.md](docs/QUICKSTART.md) is the short path, with smaller-checkout recipes. It makes no paid model calls.
+
 ![GPT-5.4 hard coding and DevOps season, regenerated from the retained bundle](docs/assets/gpt54-hard-season-results.svg)
 
 The figure above is the committed SVG for `hb-devhard-hardcore-v1-gpt-5.4-medium-r1`. A second existing chart, for the earlier single-task pilot, is [`docs/assets/harnessbench-task-043-results.svg`](docs/assets/harnessbench-task-043-results.svg). There is no hosted demo and no web leaderboard.
