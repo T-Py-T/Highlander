@@ -14,8 +14,11 @@ if str(ROOT) not in sys.path:
 
 from highlander.hb_evidence import (  # noqa: E402
     PilotEvidenceError,
+    audit_season,
+    export_correction_bundle,
     export_pilot_bundle,
     export_season_bundle,
+    verify_correction_bundle,
     verify_pilot_bundle,
     verify_season_bundle,
 )
@@ -36,6 +39,19 @@ def main() -> int:
     export_season.add_argument("--runner-repository", default=str(ROOT))
     verify_season = sub.add_parser("verify-season")
     verify_season.add_argument("bundle")
+    audit = sub.add_parser(
+        "audit-season",
+        help="list valid runs the trial-health check would mark invalid",
+    )
+    audit.add_argument("bundle")
+    export_correction = sub.add_parser(
+        "export-correction",
+        help="write a sibling correction bundle without touching the season",
+    )
+    export_correction.add_argument("--season", required=True)
+    export_correction.add_argument("--output", required=True)
+    verify_correction = sub.add_parser("verify-correction")
+    verify_correction.add_argument("bundle")
     args = parser.parse_args()
     try:
         if args.command == "export":
@@ -48,8 +64,14 @@ def main() -> int:
             result = export_season_bundle(
                 args.source, args.output, args.runner_repository
             )
-        else:
+        elif args.command == "verify-season":
             result = verify_season_bundle(args.bundle)
+        elif args.command == "audit-season":
+            result = audit_season(args.bundle)
+        elif args.command == "export-correction":
+            result = export_correction_bundle(args.season, args.output)
+        else:
+            result = verify_correction_bundle(args.bundle)
     except PilotEvidenceError as exc:
         print(f"HarnessBench pilot evidence: {exc}", file=sys.stderr)
         return 2

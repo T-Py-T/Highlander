@@ -23,3 +23,5 @@ bash -n tools/prepare-run.sh tools/run-act-local.sh containers/base/highlander-e
 "$python_bin" tools/hb-evidence.py verify results/hb-devhard-043-gpt54-medium-host4-r1
 "$python_bin" tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4
 "$python_bin" tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+"$python_bin" tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1
+"$python_bin" tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1

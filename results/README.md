@@ -78,10 +78,10 @@ unavailable, not scored zero.
 
 The primary same-model baseline is
 `hb-devhard-hardcore-v1-gpt-5.4-medium-r1/`: nine unchanged HarnessBench tasks,
-six harnesses, and three attempts per harness/task. Five harnesses have 27/27
-current valid slots. Atomic has 26/27 and is shown without a rank. Its public
-bundle contains 6,090 manifest-verified artifacts and retains every original
-and replacement result row.
+six harnesses, and three attempts per harness/task. Its public bundle contains
+6,090 manifest-verified artifacts and retains every original and replacement
+result row. As published it ranked five harnesses with 27/27 valid slots; the
+correction below leaves three ranked.
 
 The successor model stratum is
 `hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4/`. It uses the same task matrix
@@ -97,6 +97,48 @@ python3 tools/hb-evidence.py verify-season \
 python3 tools/hb-evidence.py verify-season \
   results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4
 ```
+
+### Season corrections
+
+The season runner marked a run invalid only when the harness exited nonzero.
+Some harnesses failed to start work, exited 0, and the oracle scored the
+untouched repository as their result. The trial-health check
+(`highlander/trial_health.py`) now reads each trial's native output and names
+three such failures from the harness's own error line:
+
+| Reason | What the harness reported |
+|---|---|
+| `authentication_unavailable` | Its sign-in token had expired (`HTTP 401 ... token is expired`). |
+| `harness_tool_runner_unavailable` | Codex could not start its command runner and made no tool call. |
+| `workspace_refused_by_harness_sandbox` | NanoBot's sandbox refused the task folder named in the prompt and ended the turn before NanoBot wrote any file. |
+
+The published bundles are not edited. Each season has a sibling
+`-correction-1` bundle holding an append-only `reclassifications.jsonl`, the
+regenerated `leaderboard.json` and `leaderboard.md`, and a sealed
+`correction-manifest.json` naming the original bundle's manifest SHA-256.
+
+| Season | Reclassified runs | Ranked after correction | Unranked after correction |
+|---|---|---|---|
+| GPT-5.4 | Hermes 7 (expired sign-in), NanoBot 21 (sandbox refused folder) | 1 Codex, 2 OpenCode, 3 OMP | Atomic 26/27, Hermes 20/27, NanoBot 6/27 |
+| GPT-5.6 Luna | Codex 27 (no command runner), NanoBot 24 (sandbox refused folder) | 1 OMP, 2 Hermes, 3 OpenCode | Atomic 13/27, Codex 0/27, NanoBot 3/27 |
+
+NanoBot's folder refusals are counted as Highlander's setup fault: every
+harness received a prompt naming a host folder that does not exist inside its
+container. NanoBot's six GPT-5.4 runs that stopped to ask for approval stay
+valid, because an unattended run allows no operator input. A rerun of the
+invalid slots would need paid model calls and is not part of the correction.
+
+```text
+python3 tools/hb-evidence.py audit-season \
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+python3 tools/hb-evidence.py verify-correction \
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
+python3 tools/hb-evidence.py verify-correction \
+  results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1
+```
+
+Both seasons stay provisional: a season is complete only when every harness
+has a valid run in every slot.
 
 ## Retained protocol qualification
 

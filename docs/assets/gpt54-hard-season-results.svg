@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title description">
   <title id="title">GPT-5.4 hard coding and DevOps harness results</title>
-  <desc id="description">A sorted table of five complete harnesses and one incomplete harness across nine HarnessBench tasks and three attempts per task. Codex ranks first, followed by OpenCode, OMP, Hermes, and NanoBot. Atomic is unranked with 26 of 27 valid slots.</desc>
+  <desc id="description">A sorted table of three ranked harnesses and three unranked harnesses across nine HarnessBench tasks and three attempts per task, after the published correction. Codex ranks first, followed by OpenCode and OMP. Atomic (26 of 27 valid slots), Hermes (20 of 27, expired sign-ins) and NanoBot (6 of 27, a setup fault: the prompt names a host folder its container lacks) are unranked.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#071321"/>
@@ -22,7 +22,7 @@
   <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
     <text x="72" y="72" fill="#8ea7c6" font-size="17" font-weight="700" letter-spacing="3">HIGHLANDER · SAME-MODEL HARNESS BASELINE</text>
     <text x="72" y="124" fill="#f7fbff" font-size="39" font-weight="800">Hard coding + DevOps season</text>
-    <text x="72" y="161" fill="#b7c9df" font-size="20">GPT-5.4 · medium · 9 tasks × 3 attempts · clean-core Podman workers</text>
+    <text x="72" y="161" fill="#b7c9df" font-size="20">GPT-5.4 · medium · 9 tasks × 3 attempts · clean-core Podman workers · corrected</text>
 
     <g transform="translate(72 198)" filter="url(#shadow)">
       <rect width="1056" height="528" rx="22" fill="#0e1c31" stroke="#294463"/>
@@ -71,30 +71,6 @@
       </g>
 
       <g transform="translate(0 300)">
-        <rect x="18" width="1020" height="66" rx="14" fill="#11253d"/>
-        <text x="42" y="43" fill="#8ea7c6" font-size="23" font-weight="800">4</text>
-        <text x="108" y="43" fill="#f7fbff" font-size="21" font-weight="750">Hermes</text>
-        <rect x="342" y="23" width="310" height="22" rx="11" fill="#243b58"/>
-        <rect x="342" y="23" width="234" height="22" rx="11" fill="url(#bar)"/>
-        <text x="560" y="43" fill="#f7fbff" font-size="19" font-weight="800">0.7533</text>
-        <text x="706" y="43" fill="#c5d5e8" font-size="18">0.2943</text>
-        <text x="833" y="43" fill="#c5d5e8" font-size="18">27/27</text>
-        <text x="947" y="43" fill="#c5d5e8" font-size="18">250k†</text>
-      </g>
-
-      <g transform="translate(0 374)">
-        <rect x="18" width="1020" height="66" rx="14" fill="#11253d"/>
-        <text x="42" y="43" fill="#8ea7c6" font-size="23" font-weight="800">5</text>
-        <text x="108" y="43" fill="#f7fbff" font-size="21" font-weight="750">NanoBot</text>
-        <rect x="342" y="23" width="310" height="22" rx="11" fill="#243b58"/>
-        <rect x="342" y="23" width="56" height="22" rx="11" fill="url(#bar)"/>
-        <text x="560" y="43" fill="#f7fbff" font-size="19" font-weight="800">0.1801</text>
-        <text x="706" y="43" fill="#c5d5e8" font-size="18">0.0775</text>
-        <text x="833" y="43" fill="#c5d5e8" font-size="18">27/27</text>
-        <text x="947" y="43" fill="#8099b8" font-size="18">—</text>
-      </g>
-
-      <g transform="translate(0 448)">
         <rect x="18" width="1020" height="66" rx="14" fill="#0c192b" stroke="#55708f" stroke-dasharray="7 6"/>
         <text x="42" y="43" fill="#8099b8" font-size="23" font-weight="800">—</text>
         <text x="108" y="43" fill="#d8e5f3" font-size="21" font-weight="750">Atomic</text>
@@ -104,10 +80,33 @@
         <text x="833" y="43" fill="#ffcb74" font-size="18">26/27</text>
         <text x="947" y="43" fill="#c5d5e8" font-size="18">342k</text>
       </g>
+
+      <g transform="translate(0 374)">
+        <rect x="18" width="1020" height="66" rx="14" fill="#0c192b" stroke="#55708f" stroke-dasharray="7 6"/>
+        <text x="42" y="43" fill="#8099b8" font-size="23" font-weight="800">—</text>
+        <text x="108" y="43" fill="#d8e5f3" font-size="21" font-weight="750">Hermes</text>
+        <text x="342" y="43" fill="#d8e5f3" font-size="19" font-weight="800">0.9236</text>
+        <text x="426" y="43" fill="#8099b8" font-size="14">valid-only</text>
+        <text x="706" y="43" fill="#c5d5e8" font-size="18">0.0973</text>
+        <text x="833" y="43" fill="#ffcb74" font-size="18">20/27</text>
+        <text x="947" y="43" fill="#c5d5e8" font-size="18">250k</text>
+      </g>
+
+      <g transform="translate(0 448)">
+        <rect x="18" width="1020" height="66" rx="14" fill="#0c192b" stroke="#55708f" stroke-dasharray="7 6"/>
+        <text x="42" y="43" fill="#8099b8" font-size="23" font-weight="800">—</text>
+        <text x="108" y="43" fill="#d8e5f3" font-size="21" font-weight="750">NanoBot</text>
+        <text x="342" y="43" fill="#d8e5f3" font-size="19" font-weight="800">0.2084</text>
+        <text x="426" y="43" fill="#8099b8" font-size="14">valid-only</text>
+        <text x="706" y="43" fill="#c5d5e8" font-size="18">0.0652</text>
+        <text x="833" y="43" fill="#ffcb74" font-size="18">6/27</text>
+        <text x="947" y="43" fill="#8099b8" font-size="18">—</text>
+      </g>
     </g>
 
-    <rect x="72" y="756" width="1056" height="90" rx="18" fill="#172c45" stroke="#294463"/>
-    <text x="96" y="791" fill="#f1f7fd" font-size="18" font-weight="700">Observed rank, not a universal winner claim.</text>
-    <text x="96" y="820" fill="#a9bdd5" font-size="17">Atomic is unranked after one repeated 1,200-second timeout. † Hermes token mean covers 20/27 valid Trials.</text>
+    <rect x="72" y="748" width="1056" height="118" rx="18" fill="#172c45" stroke="#294463"/>
+    <text x="96" y="782" fill="#f1f7fd" font-size="18" font-weight="700">Observed rank, not a universal winner claim. Unranked harnesses lack a valid run in every slot.</text>
+    <text x="96" y="811" fill="#a9bdd5" font-size="17">Atomic: one repeated 1,200-second timeout. Hermes: 7 runs ended on an expired sign-in.</text>
+    <text x="96" y="838" fill="#a9bdd5" font-size="17">NanoBot: 21 runs hit a setup fault: the prompt names a host folder its container does not have.</text>
   </g>
 </svg>

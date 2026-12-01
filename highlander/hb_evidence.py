@@ -13,7 +13,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Iterable
 
-from .season import aggregate_season, leaderboard_markdown
+from .season import SeasonError, aggregate_season, leaderboard_markdown, load_jsonl
+from .trial_health import CODEX_TOOL_ITEM_TYPES, assess_trial_health
 
 
 class PilotEvidenceError(RuntimeError):
@@ -519,6 +520,250 @@ def verify_season_bundle(bundle: str | Path) -> dict[str, Any]:
     }
 
 
+CORRECTION_MANIFEST = "correction-manifest.json"
+RECLASSIFICATION_LEDGER = "reclassifications.jsonl"
+_CORRECTION_LEADERBOARD_KEYS = (
+    "season_id",
+    "pack_id",
+    "status",
+    "ranking_contract",
+    "contenders",
+    "reclassifications",
+)
+
+
+def audit_season(bundle: str | Path) -> dict[str, Any]:
+    """List every valid run in a verified season that the trial-health check demotes."""
+
+    root = Path(bundle).expanduser().resolve()
+    verified = verify_season_bundle(root)
+    candidates = []
+    for row in _json_lines(root / "results.jsonl"):
+        if row.get("qualification") != "valid":
+            continue
+        artifact = str(row.get("artifact_path") or "")
+        issue = assess_trial_health(str(row["harness_id"]), root / artifact / "native")
+        if issue is None:
+            continue
+        candidates.append(
+            {
+                "run_id": row["run_id"],
+                "harness_id": row["harness_id"],
+                "task_id": row["task_id"],
+                "attempt": row["attempt"],
+                "outcome_score": row.get("outcome_score"),
+                "invalid_reason": issue.reason,
+                "detail": issue.detail,
+                "evidence": {
+                    "path": f"{artifact}/native/{issue.file}",
+                    "line": issue.line,
+                    "text": issue.text,
+                },
+            }
+        )
+    counts: dict[str, dict[str, int]] = {}
+    for candidate in candidates:
+        reasons = counts.setdefault(candidate["harness_id"], {})
+        reasons[candidate["invalid_reason"]] = reasons.get(candidate["invalid_reason"], 0) + 1
+    return {
+        "season_id": _load_json(root / "season-manifest.json", "season manifest")["season_id"],
+        "bundle": str(root),
+        "manifest_sha256": verified["manifest_sha256"],
+        "demoted_run_count": len(candidates),
+        "counts": counts,
+        "runs": candidates,
+    }
+
+
+def export_correction_bundle(season: str | Path, output: str | Path) -> dict[str, Any]:
+    """Write a sibling correction bundle; the published season stays byte-identical."""
+
+    source = Path(season).expanduser().resolve()
+    destination = Path(output).expanduser().resolve()
+    if destination.parent != source.parent:
+        raise PilotEvidenceError("a correction bundle must sit beside its season bundle")
+    if destination.exists():
+        raise PilotEvidenceError(f"correction bundle is immutable: {destination}")
+    audit = audit_season(source)
+    if not audit["runs"]:
+        raise PilotEvidenceError("the trial-health check demotes no run; nothing to correct")
+    season_id = audit["season_id"]
+    ledger = [
+        {
+            "schema_version": 1,
+            "season_id": season_id,
+            "run_id": run["run_id"],
+            "harness_id": run["harness_id"],
+            "task_id": run["task_id"],
+            "attempt": run["attempt"],
+            "from_qualification": "valid",
+            "to_qualification": "invalid",
+            "original_outcome_score": run["outcome_score"],
+            "invalid_reason": run["invalid_reason"],
+            "detail": run["detail"],
+            "evidence": run["evidence"],
+            "check": "highlander/trial_health.py",
+        }
+        for run in audit["runs"]
+    ]
+    correction = {
+        "schema_version": 1,
+        "correction_id": destination.name,
+        "season_id": season_id,
+        "original_bundle": source.name,
+        "original_manifest_sha256": audit["manifest_sha256"],
+        "reclassification_ledger": RECLASSIFICATION_LEDGER,
+        "reclassified_run_count": len(ledger),
+        "reason": (
+            "These runs were published as valid because the harness exited 0 and "
+            "the oracle scored the workspace, but the harness's own output shows it "
+            "never got to work. The trial-health check names each reason; the "
+            "original rows and bytes are unchanged."
+        ),
+    }
+    destination.mkdir()
+    try:
+        (destination / RECLASSIFICATION_LEDGER).write_text(
+            "".join(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n" for entry in ledger),
+            encoding="utf-8",
+        )
+        _write_json(destination / CORRECTION_MANIFEST, correction)
+        summary = _correction_summary(source, ledger)
+        published = _load_json(source / "leaderboard.json", "season leaderboard")
+        summary.update(
+            {
+                "protocol_id": published.get("protocol_id"),
+                "protocol_sha256": published.get("protocol_sha256"),
+                "claim_boundary": published.get("claim_boundary"),
+                "process_score": None,
+                "combined_score": None,
+                "correction": {
+                    "correction_id": correction["correction_id"],
+                    "original_bundle": correction["original_bundle"],
+                    "original_manifest_sha256": correction["original_manifest_sha256"],
+                },
+            }
+        )
+        _write_json(destination / "leaderboard.json", summary)
+        (destination / "leaderboard.md").write_text(
+            leaderboard_markdown(summary), encoding="utf-8"
+        )
+        _write_sealed_manifest(destination)
+    except Exception:
+        shutil.rmtree(destination, ignore_errors=True)
+        raise
+    return verify_correction_bundle(destination)
+
+
+def verify_correction_bundle(bundle: str | Path) -> dict[str, Any]:
+    """Verify a correction against its untouched original and its own seal."""
+
+    root = Path(bundle).expanduser().resolve()
+    artifacts = _verify_public_manifest(
+        root, _load_json(root / "artifact-manifest.json", "correction manifest seal")
+    )
+    actual = {
+        path.relative_to(root).as_posix()
+        for path in _files_below(root)
+        if path.name != "artifact-manifest.json"
+    }
+    if actual != {path.as_posix() for path in artifacts}:
+        raise PilotEvidenceError("correction membership mismatch")
+    correction = _load_json(root / CORRECTION_MANIFEST, "correction manifest")
+    original_name = correction.get("original_bundle")
+    if (
+        correction.get("schema_version") != 1
+        or not isinstance(original_name, str)
+        or Path(original_name).name != original_name
+        or original_name in {"", ".", ".."}
+        or correction.get("reclassification_ledger") != RECLASSIFICATION_LEDGER
+    ):
+        raise PilotEvidenceError("correction manifest is invalid")
+    source = root.parent / original_name
+    original = verify_season_bundle(source)
+    if original["manifest_sha256"] != correction.get("original_manifest_sha256"):
+        raise PilotEvidenceError("original season bundle changed after its correction")
+    try:
+        ledger = load_jsonl(root / RECLASSIFICATION_LEDGER)
+    except SeasonError as exc:
+        raise PilotEvidenceError(f"reclassification ledger is unreadable: {exc}") from exc
+    if correction.get("reclassified_run_count") != len(ledger):
+        raise PilotEvidenceError("correction manifest miscounts its ledger")
+    rows = {row["run_id"]: row for row in _json_lines(source / "results.jsonl")}
+    for entry in ledger:
+        row = rows.get(entry.get("run_id"))
+        if row is None:
+            raise PilotEvidenceError(f"ledger names an unknown run: {entry.get('run_id')}")
+        for field in ("harness_id", "task_id", "attempt"):
+            if entry.get(field) != row.get(field):
+                raise PilotEvidenceError(f"ledger {field} disagrees with run {row['run_id']}")
+        if entry.get("original_outcome_score") != row.get("outcome_score"):
+            raise PilotEvidenceError(f"ledger score disagrees with run {row['run_id']}")
+        _verify_ledger_evidence(source, entry, f"{row['artifact_path']}/native/")
+    observed = _correction_summary(source, ledger)
+    published = _load_json(root / "leaderboard.json", "corrected leaderboard")
+    for key in _CORRECTION_LEADERBOARD_KEYS:
+        if published.get(key) != observed.get(key):
+            raise PilotEvidenceError(f"corrected leaderboard drifted at {key}")
+    if (root / "leaderboard.md").read_text(encoding="utf-8") != leaderboard_markdown(observed):
+        raise PilotEvidenceError("corrected leaderboard markdown drifted")
+    return {
+        "status": "verified",
+        "bundle": str(root),
+        "artifact_count": len(artifacts),
+        "manifest_sha256": _sha256((root / "artifact-manifest.json").read_bytes()),
+        "original_bundle": original_name,
+        "original_manifest_sha256": original["manifest_sha256"],
+        "reclassified_run_count": len(ledger),
+        "season_status": observed["status"],
+    }
+
+
+def _correction_summary(source: Path, ledger: list[dict[str, Any]]) -> dict[str, Any]:
+    manifest = _load_json(source / "season-manifest.json", "season manifest")
+    try:
+        return aggregate_season(manifest, _json_lines(source / "results.jsonl"), ledger)
+    except SeasonError as exc:
+        raise PilotEvidenceError(f"reclassification ledger rejected: {exc}") from exc
+
+
+def _verify_ledger_evidence(source: Path, entry: dict[str, Any], native_prefix: str) -> None:
+    evidence = entry.get("evidence")
+    if not isinstance(evidence, dict):
+        raise PilotEvidenceError(f"ledger entry lacks evidence: {entry.get('run_id')}")
+    relative = Path(str(evidence.get("path", "")))
+    line = evidence.get("line")
+    if relative.is_absolute() or ".." in relative.parts or not isinstance(line, int) or line < 1:
+        raise PilotEvidenceError(f"ledger evidence path is unsafe: {entry.get('run_id')}")
+    if not relative.as_posix().startswith(native_prefix):
+        raise PilotEvidenceError(
+            f"ledger evidence lies outside the run's own trial: {entry.get('run_id')}"
+        )
+    path = source / relative
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
+    text = str(evidence.get("text", ""))
+    observed = lines[line - 1].strip() if line <= len(lines) else ""
+    matches = (
+        observed.startswith(text.removesuffix("…"))
+        if text.endswith("…")
+        else observed == text
+    )
+    if not text or not matches:
+        raise PilotEvidenceError(f"ledger evidence line not found: {entry.get('run_id')}")
+
+
+def _write_sealed_manifest(root: Path) -> None:
+    artifacts = []
+    for path in _files_below(root):
+        if path.name == "artifact-manifest.json":
+            continue
+        raw = path.read_bytes()
+        artifacts.append(
+            {"path": path.relative_to(root).as_posix(), "sha256": _sha256(raw), "bytes": len(raw)}
+        )
+    _write_json(root / "artifact-manifest.json", {"schema_version": 1, "artifacts": artifacts})
+
+
 def _normalize_process(
     harness_id: str, native_dir: Path
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -572,14 +817,7 @@ def _tool_invocation(
         )
     elif harness_id == "codex" and event_type == "item.started":
         item = row.get("item")
-        if isinstance(item, dict) and item.get("type") in {
-            "command_execution",
-            "file_change",
-            "mcp_tool_call",
-            "dynamic_tool_call",
-            "web_search",
-            "computer_action",
-        }:
+        if isinstance(item, dict) and item.get("type") in CODEX_TOOL_ITEM_TYPES:
             tool_kind = item.get("type")
     if tool_kind is None:
         return None
