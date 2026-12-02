@@ -22,10 +22,10 @@ git sparse-checkout set --cone tools highlander examples tests fixtures schemas 
 **B. A, plus one season (about 160 MB, about 6,400 files).** Adds the GPT-5.4 season so you can verify it.
 
 ```sh
-git sparse-checkout add results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+git sparse-checkout add results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 ```
 
-The other season is `results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4` (about 110 MB); swap its name in.
+The other default season is `results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted` (about 110 MB); swap its name in. The originals remain available for provenance and may retain project-folder names.
 
 ## Run it
 
@@ -40,7 +40,7 @@ python3 tools/highlander.py run examples/matches/fake-t001.json --execute --plan
 ## Verify one season (recipe B)
 
 ```sh
-python3 tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+python3 tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 ```
 
 Expected: `status: verified`, `season_status: provisional`, 6,090 artifacts. `results/` also explains what each bundle does and does not establish: [results/README.md](../results/README.md).

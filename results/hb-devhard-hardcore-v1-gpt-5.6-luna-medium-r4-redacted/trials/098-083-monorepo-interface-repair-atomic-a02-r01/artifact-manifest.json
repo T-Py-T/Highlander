@@ -1,0 +1,56 @@
+{
+  "artifacts": [
+    {
+      "bytes": 208,
+      "path": "cleanup.json",
+      "sha256": "5b3736000964be257bbd6bd81624eb5eeb6125dff9299b80a929a6ce88e33ccd"
+    },
+    {
+      "bytes": 450,
+      "path": "control/app.json",
+      "sha256": "a419489caa8bf796e8e76da075282cfd090f47e7b6d05a0163a44ee6f283e19c"
+    },
+    {
+      "bytes": 704,
+      "path": "control/harness.json",
+      "sha256": "eeee0db0c84267fec3b734f465f7451af57de91a2492d1699fcfcba152c2a304"
+    },
+    {
+      "bytes": 342,
+      "path": "control/trial.json",
+      "sha256": "1cd2a084c51ef4faaa18a365348b6939dc31d04d7291d1e088129cf087a6faf2"
+    },
+    {
+      "bytes": 2930,
+      "path": "controller.stderr.raw",
+      "sha256": "c2c18816d4355f37641aff560aeac1402b27640c11dac85a2f0247624fba6b00"
+    },
+    {
+      "bytes": 86,
+      "path": "controller.stdout.raw",
+      "sha256": "627b9cf6ff45afc061de3f4e42b2ae7fba1e4558c0be8d088f214c7a416e3dc0"
+    },
+    {
+      "bytes": 305,
+      "path": "process/observations.json",
+      "sha256": "a53a1d013350fe72fdadac8ee34c6555f1332618cc04d0c46af83505d8d56170"
+    },
+    {
+      "bytes": 0,
+      "path": "process/tool-invocations.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1377,
+      "path": "result.json",
+      "sha256": "9266c09a4a5d603e5f74749170d5ef7fd1ea52e1f7de5e3004b6029ebbddf011"
+    },
+    {
+      "bytes": 93,
+      "path": "usage-normalized.json",
+      "sha256": "2999f47063b6964799572b69bdb6766b6cc827d9a76dda0ba9e011e99fab2000"
+    }
+  ],
+  "generated_at": "2026-12-02T06:22:18.392751Z",
+  "schema_version": 1
+}

@@ -1,0 +1,23 @@
+{
+  "correction_id": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1",
+  "exporter": "highlander.hb_evidence.reexport_correction_bundle",
+  "exporter_version": 1,
+  "original_bundle": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted",
+  "original_manifest_sha256": "b5670f2b568004f2cdec58254a8c0b557ca14cc8f6be23c3e34c68d76450f95d",
+  "predecessor_correction_bundle": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1",
+  "predecessor_correction_manifest_sha256": "6be82f4cee0619fd21c22447bcd86a0977242116d67506464045ee2ff1028c97",
+  "reason": "These runs were published as valid because the harness exited 0 and the oracle scored the workspace, but the harness's own output shows it never got to work. The trial-health check names each reason; the original rows and bytes are unchanged.",
+  "reclassification_ledger": "reclassifications.jsonl",
+  "reclassified_run_count": 28,
+  "redaction_report": {
+    "method": "verified public-copy root replacement",
+    "replacements": [
+      {
+        "occurrences": 0,
+        "placeholder": "<PROJECT_ROOT>"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "season_id": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1"
+}

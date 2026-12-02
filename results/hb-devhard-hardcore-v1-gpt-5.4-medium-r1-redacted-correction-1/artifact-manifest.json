@@ -1,0 +1,25 @@
+{
+  "artifacts": [
+    {
+      "bytes": 1178,
+      "path": "correction-manifest.json",
+      "sha256": "58f98d3484e5a96b3dec053ed04fb720cb519fad300c976671f5480cb0520b5f"
+    },
+    {
+      "bytes": 16398,
+      "path": "leaderboard.json",
+      "sha256": "cdc43bb1e50849564d77dc7fc27d36cd3d85315484c264fee996ae580f5d5088"
+    },
+    {
+      "bytes": 2696,
+      "path": "leaderboard.md",
+      "sha256": "4640e96e66cb0f978056e4b57f79841e6cf1151eb76f34bfe729f9dbeb09c700"
+    },
+    {
+      "bytes": 23700,
+      "path": "reclassifications.jsonl",
+      "sha256": "8d8cb65c0e21b638dfd51f5c31b5405b81d6a0676fb9431914eba0d340710215"
+    }
+  ],
+  "schema_version": 1
+}

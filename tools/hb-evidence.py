@@ -18,6 +18,8 @@ from highlander.hb_evidence import (  # noqa: E402
     export_correction_bundle,
     export_pilot_bundle,
     export_season_bundle,
+    reexport_correction_bundle,
+    reexport_public_season,
     verify_correction_bundle,
     verify_pilot_bundle,
     verify_season_bundle,
@@ -38,6 +40,15 @@ def main() -> int:
     export_season.add_argument("--output", required=True)
     export_season.add_argument("--runner-repository", default=str(ROOT))
     export_season.add_argument("--project-root", action="append", default=[])
+    reexport_season = sub.add_parser("reexport-season")
+    reexport_season.add_argument("--source", required=True)
+    reexport_season.add_argument("--output", required=True)
+    reexport_season.add_argument("--project-root", action="append", required=True)
+    reexport_correction = sub.add_parser("reexport-correction")
+    reexport_correction.add_argument("--source-correction", required=True)
+    reexport_correction.add_argument("--replacement-season", required=True)
+    reexport_correction.add_argument("--output", required=True)
+    reexport_correction.add_argument("--project-root", action="append", required=True)
     verify_season = sub.add_parser("verify-season")
     verify_season.add_argument("bundle")
     audit = sub.add_parser(
@@ -67,6 +78,17 @@ def main() -> int:
                 args.output,
                 args.runner_repository,
                 project_roots=args.project_root,
+            )
+        elif args.command == "reexport-season":
+            result = reexport_public_season(
+                args.source, args.output, args.project_root
+            )
+        elif args.command == "reexport-correction":
+            result = reexport_correction_bundle(
+                args.source_correction,
+                args.replacement_season,
+                args.output,
+                args.project_root,
             )
         elif args.command == "verify-season":
             result = verify_season_bundle(args.bundle)

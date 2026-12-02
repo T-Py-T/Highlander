@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 from highlander.evidence import (  # noqa: E402
     EvidenceExportError,
     export_public_bundle,
+    reexport_public_bundle,
     verify_public_bundle,
 )
 
@@ -27,6 +28,10 @@ def parser() -> argparse.ArgumentParser:
     export.add_argument("--source", required=True)
     export.add_argument("--output", required=True)
     export.add_argument("--runner-repository", default=str(ROOT))
+    copy = commands.add_parser("reexport")
+    copy.add_argument("--source", required=True)
+    copy.add_argument("--output", required=True)
+    copy.add_argument("--project-root", action="append", required=True)
     verify = commands.add_parser("verify")
     verify.add_argument("bundle")
     return value
@@ -38,6 +43,10 @@ def main() -> int:
         if args.command == "export":
             result = export_public_bundle(
                 args.source, args.output, args.runner_repository
+            )
+        elif args.command == "reexport":
+            result = reexport_public_bundle(
+                args.source, args.output, args.project_root
             )
         else:
             result = verify_public_bundle(args.bundle)

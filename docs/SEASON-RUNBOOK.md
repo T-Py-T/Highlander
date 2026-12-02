@@ -15,8 +15,11 @@ Process and combined scores are not evaluated.
 | Historical control | `hb-devhard-hardcore-v1-gpt-5.4-medium-r1` | `1eb2276c21ce20d8dbaca80ff4b555d5d8c6c1263646d95066a451825b82c1ac` | As published: 161/162 valid slots, five complete harnesses. After correction: 133/162, three complete; Atomic 26/27, Hermes 20/27, NanoBot 6/27 |
 | Successor model | `hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4` | `c0033d61cc3bdc1c30716c3edf6cf8d815f5b96fe17229491c74b1f178fe37df` | As published: 148/162 valid slots, five complete harnesses. After correction: 97/162, three complete; Atomic 13/27, Codex 0/27, NanoBot 3/27 |
 
-The corrections live in sibling `-correction-1` bundles; see
-[results/README.md](../results/README.md#season-corrections).
+The default links use path-redacted sibling replacements with `-redacted` in
+those directory names, plus correction bundles tied to the replacement season
+manifests. The original bundles remain available for provenance and are
+unchanged; their paths may include project-folder names. See
+[results/README.md](../results/README.md#default-evidence-links).
 
 The GPT-5.4 stratum is the primary comparison with the original HarnessBench
 model generation. It is not an exact recreation of the original worker image,

@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 from highlander.evidence import (
     EvidenceExportError,
     export_public_bundle,
+    reexport_public_bundle,
     verify_public_bundle,
 )
 
@@ -150,6 +152,56 @@ class PublicEvidenceTests(unittest.TestCase):
             any("worktrees" in item["path"] for item in manifest["artifacts"])
         )
         verify_public_bundle(output)
+
+    def test_reexport_redacts_verified_public_copy_without_changing_source(self):
+        source = self.root / "public" / "fake-t002-r1"
+        export_public_bundle(self.source, source, self.runner)
+        source_digest = hashlib.sha256(
+            (source / "artifact-manifest.json").read_bytes()
+        ).hexdigest()
+        destination = self.root / "public" / "fake-t002-r2"
+
+        result = reexport_public_bundle(
+            source, destination, ["<SOURCE_EVIDENCE_ROOT>"]
+        )
+
+        self.assertEqual(result["status"], "verified")
+        redaction_report = json.loads(
+            (destination / "redaction-report.json").read_text(encoding="utf-8")
+        )
+        placeholders = [row["placeholder"] for row in redaction_report["replacements"]]
+        self.assertEqual(len(placeholders), len(set(placeholders)))
+        original = (source / "native/transcript.json").read_text(encoding="utf-8")
+        replacement = (destination / "native/transcript.json").read_text(encoding="utf-8")
+        self.assertIn("<SOURCE_EVIDENCE_ROOT>", original)
+        self.assertIn("<PROJECT_ROOT>", replacement)
+        self.assertEqual(
+            hashlib.sha256((source / "artifact-manifest.json").read_bytes()).hexdigest(),
+            source_digest,
+        )
+        provenance = json.loads(
+            (destination / "runner-provenance.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(provenance["publication_exporter"]["version"], 1)
+        self.assertEqual(
+            provenance["publication_predecessor"]["bundle"], source.name
+        )
+        self.assertEqual(
+            provenance["publication_predecessor"]["manifest_sha256"], source_digest
+        )
+        with self.assertRaisesRegex(EvidenceExportError, "immutable"):
+            reexport_public_bundle(
+                source, destination, ["<SOURCE_EVIDENCE_ROOT>"]
+            )
+        tampered = self.root / "public" / "tampered-source"
+        shutil.copytree(source, tampered)
+        (tampered / "native/transcript.json").write_text("tampered\\n")
+        with self.assertRaisesRegex(EvidenceExportError, "changed"):
+            reexport_public_bundle(
+                tampered,
+                self.root / "public" / "rejected-copy",
+                ["<SOURCE_EVIDENCE_ROOT>"],
+            )
 
     def test_export_rejects_a_dirty_runner(self):
         (self.runner / "dirty.txt").write_text("dirty\n", encoding="utf-8")

@@ -1,0 +1,23 @@
+{
+  "correction_id": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted-correction-1",
+  "exporter": "highlander.hb_evidence.reexport_correction_bundle",
+  "exporter_version": 1,
+  "original_bundle": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted",
+  "original_manifest_sha256": "3aced54731232d7fa7d2dfff7bf694040cdf232e5d77631af698f09d30a385b1",
+  "predecessor_correction_bundle": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1",
+  "predecessor_correction_manifest_sha256": "1a84b0c4cad71e8b9175bb0139d96fccb15c824fa3f34f0f58a6028441c2954c",
+  "reason": "These runs were published as valid because the harness exited 0 and the oracle scored the workspace, but the harness's own output shows it never got to work. The trial-health check names each reason; the original rows and bytes are unchanged.",
+  "reclassification_ledger": "reclassifications.jsonl",
+  "reclassified_run_count": 51,
+  "redaction_report": {
+    "method": "verified public-copy root replacement",
+    "replacements": [
+      {
+        "occurrences": 0,
+        "placeholder": "<PROJECT_ROOT>"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "season_id": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4"
+}

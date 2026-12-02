@@ -489,6 +489,79 @@ def export_season_bundle(
     return verify_season_bundle(destination_root)
 
 
+def reexport_public_season(
+    source: str | Path, destination: str | Path, project_roots: Iterable[str] = ()
+) -> dict[str, Any]:
+    """Create a redacted sibling copy of an already-published season."""
+
+    source_root = Path(source).expanduser().resolve()
+    destination_root = Path(destination).expanduser().resolve()
+    if destination_root.parent != source_root.parent:
+        raise PilotEvidenceError("replacement season must sit beside its predecessor")
+    if destination_root.exists():
+        raise PilotEvidenceError(f"replacement season is immutable: {destination_root}")
+    verify_season_bundle(source_root)
+    roots = list(project_roots)
+    if not roots:
+        raise PilotEvidenceError("at least one established project root is required")
+    replacements = sorted(
+        ((str(root), "<PROJECT_ROOT>") for root in roots),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+    temporary = destination_root.with_name(destination_root.name + ".exporting")
+    if temporary.exists():
+        raise PilotEvidenceError(f"stale temporary export exists: {temporary}")
+    project_root_count = 0
+    try:
+        shutil.copytree(source_root, temporary)
+        for path in _files_below(temporary):
+            if path.name == "artifact-manifest.json":
+                continue
+            sanitized, counts = _sanitize_bytes(path.read_bytes(), replacements)
+            project_root_count += counts.get("<PROJECT_ROOT>", 0)
+            _reject_secret_material(path.relative_to(temporary), sanitized)
+            if any(_contains_path_root(sanitized, root) for root in roots):
+                raise PilotEvidenceError(
+                    f"project root redaction remains in {path.relative_to(temporary)}"
+                )
+            path.write_bytes(sanitized)
+        redaction_path = temporary / "redaction-report.json"
+        redaction_report = _load_json(redaction_path, "redaction report")
+        replacement_counts: dict[str, int] = {}
+        for row in redaction_report.get("replacements", []):
+            placeholder = row.get("placeholder")
+            replacement_counts[placeholder] = (
+                replacement_counts.get(placeholder, 0) + row.get("occurrences", 0)
+            )
+        replacement_counts["<PROJECT_ROOT>"] = (
+            replacement_counts.get("<PROJECT_ROOT>", 0) + project_root_count
+        )
+        redaction_report["replacements"] = [
+            {"placeholder": placeholder, "occurrences": count}
+            for placeholder, count in replacement_counts.items()
+        ]
+        _write_json(redaction_path, redaction_report)
+        for nested in sorted((temporary / "trials").glob("*/artifact-manifest.json")):
+            _write_public_manifest(nested.parent)
+        manifest = _load_json(temporary / "season-manifest.json", "season manifest")
+        manifest["publication"] = {
+            "exporter": "highlander.hb_evidence.reexport_public_season",
+            "exporter_version": 1,
+            "predecessor_bundle": source_root.name,
+            "predecessor_manifest_sha256": _sha256(
+                (source_root / "artifact-manifest.json").read_bytes()
+            ),
+        }
+        _write_json(temporary / "season-manifest.json", manifest)
+        _write_sealed_manifest(temporary)
+        os.replace(temporary, destination_root)
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+    return verify_season_bundle(destination_root)
+
+
 def verify_season_bundle(bundle: str | Path) -> dict[str, Any]:
     """Verify membership, hashes, deterministic aggregation, and score boundaries."""
 
@@ -665,6 +738,101 @@ def export_correction_bundle(season: str | Path, output: str | Path) -> dict[str
         shutil.rmtree(destination, ignore_errors=True)
         raise
     return verify_correction_bundle(destination)
+
+
+def reexport_correction_bundle(
+    source_correction: str | Path,
+    replacement_season: str | Path,
+    destination: str | Path,
+    project_roots: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Copy a verified correction and bind it to its redacted replacement season."""
+
+    source_root = Path(source_correction).expanduser().resolve()
+    season_root = Path(replacement_season).expanduser().resolve()
+    destination_root = Path(destination).expanduser().resolve()
+    if destination_root.parent != season_root.parent:
+        raise PilotEvidenceError("replacement correction must sit beside its season")
+    if destination_root.exists():
+        raise PilotEvidenceError(f"replacement correction is immutable: {destination_root}")
+    verify_correction_bundle(source_root)
+    verify_season_bundle(season_root)
+    roots = list(project_roots)
+    if not roots:
+        raise PilotEvidenceError("at least one established project root is required")
+    replacements = sorted(
+        ((str(root), "<PROJECT_ROOT>") for root in roots),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+    predecessor = _load_json(source_root / CORRECTION_MANIFEST, "correction manifest")
+    correction = dict(predecessor)
+    correction.update(
+        {
+            "correction_id": destination_root.name,
+            "exporter": "highlander.hb_evidence.reexport_correction_bundle",
+            "exporter_version": 1,
+            "original_bundle": season_root.name,
+            "original_manifest_sha256": _sha256(
+                (season_root / "artifact-manifest.json").read_bytes()
+            ),
+            "predecessor_correction_bundle": source_root.name,
+            "predecessor_correction_manifest_sha256": _sha256(
+                (source_root / CORRECTION_MANIFEST).read_bytes()
+            ),
+        }
+    )
+    temporary = destination_root.with_name(destination_root.name + ".exporting")
+    if temporary.exists():
+        raise PilotEvidenceError(f"stale temporary export exists: {temporary}")
+    project_root_count = 0
+    try:
+        shutil.copytree(source_root, temporary)
+        for path in _files_below(temporary):
+            if path.name == "artifact-manifest.json":
+                continue
+            sanitized, counts = _sanitize_bytes(path.read_bytes(), replacements)
+            project_root_count += counts.get("<PROJECT_ROOT>", 0)
+            _reject_secret_material(path.relative_to(temporary), sanitized)
+            if any(_contains_path_root(sanitized, root) for root in roots):
+                raise PilotEvidenceError(
+                    f"project root redaction remains in {path.relative_to(temporary)}"
+                )
+            path.write_bytes(sanitized)
+        correction["redaction_report"] = {
+            "method": "verified public-copy root replacement",
+            "replacements": [
+                {"placeholder": "<PROJECT_ROOT>", "occurrences": project_root_count}
+            ],
+        }
+        _write_json(temporary / CORRECTION_MANIFEST, correction)
+        ledger = load_jsonl(temporary / RECLASSIFICATION_LEDGER)
+        summary = _correction_summary(season_root, ledger)
+        published = _load_json(season_root / "leaderboard.json", "season leaderboard")
+        summary.update(
+            {
+                "protocol_id": published.get("protocol_id"),
+                "protocol_sha256": published.get("protocol_sha256"),
+                "claim_boundary": published.get("claim_boundary"),
+                "process_score": None,
+                "combined_score": None,
+                "correction": {
+                    "correction_id": correction["correction_id"],
+                    "original_bundle": correction["original_bundle"],
+                    "original_manifest_sha256": correction["original_manifest_sha256"],
+                },
+            }
+        )
+        _write_json(temporary / "leaderboard.json", summary)
+        (temporary / "leaderboard.md").write_text(
+            leaderboard_markdown(summary), encoding="utf-8"
+        )
+        _write_sealed_manifest(temporary)
+        os.replace(temporary, destination_root)
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+    return verify_correction_bundle(destination_root)
 
 
 def verify_correction_bundle(bundle: str | Path) -> dict[str, Any]:

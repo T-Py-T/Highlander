@@ -4,6 +4,16 @@ Highlander results are evidence packages, not just leaderboard numbers. The purp
 
 To fetch only one bundle instead of the full tree, use the sparse-checkout recipes in [docs/QUICKSTART.md](../docs/QUICKSTART.md#pick-a-checkout).
 
+## Default evidence links
+
+Use these path-redacted replacement bundles as the default evidence links:
+
+- [GPT-5.4 season](hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted/) and its [correction](hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1/).
+- [GPT-5.6 Luna season](hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted/) and its [correction](hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted-correction-1/).
+- [Protocol example](fake-t002-protocol-r1-redacted/).
+
+The original [GPT-5.4 season](hb-devhard-hardcore-v1-gpt-5.4-medium-r1/), its [correction](hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1/), the original [GPT-5.6 Luna season](hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4/), its [correction](hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1/), and [protocol example](fake-t002-protocol-r1/) remain unchanged for provenance. These original public bundles may retain project-folder names in their files. Replacement manifests record predecessor names and digests; replacement corrections bind to the replacement season manifests.
+
 ## Experimental rule
 
 For a primary comparison, every result in a match must use the same exact model, provider route, model parameters, context/turn limits, task version, repository base SHA, and acceptance tests. The harness may change. Record the harness's tools, MCP servers, memory, permissions, subagents, prompt handling, and recovery behavior.
@@ -76,26 +86,28 @@ unavailable, not scored zero.
 
 ## Retained hard coding and DevOps seasons
 
-The primary same-model baseline is
-`hb-devhard-hardcore-v1-gpt-5.4-medium-r1/`: nine unchanged HarnessBench tasks,
+The original season and correction bundles remain unchanged for provenance. Their public paths may include project-folder names; use the redacted replacement links above by default.
+
+The default path-redacted same-model baseline is
+`hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted/`: nine unchanged HarnessBench tasks,
 six harnesses, and three attempts per harness/task. Its public bundle contains
 6,090 manifest-verified artifacts and retains every original and replacement
 result row. As published it ranked five harnesses with 27/27 valid slots; the
 correction below leaves three ranked.
 
-The successor model stratum is
-`hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4/`. It uses the same task matrix
+The default path-redacted successor model stratum is
+`hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted/`. It uses the same task matrix
 but is not pooled with GPT-5.4. Both seasons keep process and combined scores
 null because no process judge ran, and both expose native usage with explicit
 coverage rather than inventing missing tokens or subscription costs.
 
-Verify both immutable bundles:
+Verify both default replacement bundles:
 
 ```text
 python3 tools/hb-evidence.py verify-season \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 python3 tools/hb-evidence.py verify-season \
-  results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4
+  results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted
 ```
 
 ### Season corrections
@@ -130,11 +142,11 @@ invalid slots would need paid model calls and is not part of the correction.
 
 ```text
 python3 tools/hb-evidence.py audit-season \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 python3 tools/hb-evidence.py verify-correction \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1
 python3 tools/hb-evidence.py verify-correction \
-  results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-correction-1
+  results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted-correction-1
 ```
 
 Both seasons stay provisional: a season is complete only when every harness
@@ -142,12 +154,12 @@ has a valid run in every slot.
 
 ## Retained protocol qualification
 
-`fake-t002-protocol-r1/` is the first retained public bundle. It contains 48 manifest-verified artifacts from two deterministic fake Contenders and is tied to the exact clean MatchRunner and Arena commit. It is deliberately labeled as protocol evidence rather than a real-harness comparison: no model was called, T002 was not solved, and no performance rank can be inferred.
+`fake-t002-protocol-r1-redacted/` is the default path-redacted protocol bundle. The original `fake-t002-protocol-r1/` remains available for provenance and may retain project-folder names. It contains 48 manifest-verified artifacts from two deterministic fake Contenders and is tied to the exact clean MatchRunner and Arena commit. It is deliberately labeled as protocol evidence rather than a real-harness comparison: no model was called, T002 was not solved, and no performance rank can be inferred.
 
 Verify its integrity from the repository root:
 
 ```text
-python3 tools/evidence-bundle.py verify results/fake-t002-protocol-r1
+python3 tools/evidence-bundle.py verify results/fake-t002-protocol-r1-redacted
 ```
 
 Public export verifies the sealed source manifest, copies only manifested artifacts, excludes raw worktrees/workspaces, replaces machine-local roots, scans for high-confidence credential material, records clean runner provenance, and generates a fresh public manifest. Export fails if the source is tampered with or the runner worktree is not tied to one clean commit.

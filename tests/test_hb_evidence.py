@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from highlander.hb_evidence import (
     PilotEvidenceError,
     export_pilot_bundle,
     export_season_bundle,
+    reexport_public_season,
     verify_pilot_bundle,
     verify_season_bundle,
 )
@@ -414,7 +416,49 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(exported_result["outcome_score"], 0.75)
         verify_season_bundle(output)
-
+        original_manifest_digest = hashlib.sha256(
+            (output / "artifact-manifest.json").read_bytes()
+        ).hexdigest()
+        reexported = reexport_public_season(
+            output, output.parent / "season-r1-redacted", ["/private/old/project"]
+        )
+        self.assertEqual(reexported["status"], "verified")
+        self.assertEqual(
+            json.loads((output.parent / "season-r1-redacted" / "leaderboard.json").read_text())
+            ["contenders"][0]["metrics"]["overall_outcome"],
+            0.75,
+        )
+        self.assertEqual(
+            hashlib.sha256((output / "artifact-manifest.json").read_bytes()).hexdigest(),
+            original_manifest_digest,
+        )
+        replacement_manifest = json.loads(
+            (output.parent / "season-r1-redacted" / "season-manifest.json").read_text()
+        )
+        self.assertEqual(replacement_manifest["publication"]["exporter_version"], 1)
+        self.assertEqual(
+            replacement_manifest["publication"]["predecessor_bundle"], output.name
+        )
+        redaction = json.loads(
+            (output.parent / "season-r1-redacted" / "redaction-report.json").read_text()
+        )
+        placeholders = [row["placeholder"] for row in redaction["replacements"]]
+        self.assertEqual(len(placeholders), len(set(placeholders)))
+        with self.assertRaisesRegex(PilotEvidenceError, "immutable"):
+            reexport_public_season(
+                output,
+                output.parent / "season-r1-redacted",
+                ["/private/old/project"],
+            )
+        tampered_season = output.parent / "season-r1-tampered"
+        shutil.copytree(output, tampered_season)
+        (tampered_season / "results.jsonl").write_text("tampered\\n")
+        with self.assertRaisesRegex(PilotEvidenceError, "changed"):
+            reexport_public_season(
+                tampered_season,
+                output.parent / "season-r1-rejected",
+                ["/private/old/project"],
+            )
         with (native / "stdout.raw").open("a", encoding="utf-8") as handle:
             handle.write(
                 "explicit=" + str(extra_project) + "/workspace/file"

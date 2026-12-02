@@ -10,7 +10,7 @@ New here? [docs/QUICKSTART.md](docs/QUICKSTART.md) is the short path, with small
 
 ![GPT-5.4 hard coding and DevOps season, regenerated from the retained bundle](docs/assets/gpt54-hard-season-results.svg)
 
-The figure above is the committed SVG for `hb-devhard-hardcore-v1-gpt-5.4-medium-r1` after its correction. A second existing chart, for the earlier single-task pilot, is [`docs/assets/harnessbench-task-043-results.svg`](docs/assets/harnessbench-task-043-results.svg). There is no hosted demo and no web leaderboard.
+The figure above shows the corrected GPT-5.4 ranking. The default evidence links now use the path-redacted replacements listed in [`results/README.md`](results/README.md). Original public bundles remain available for provenance and may contain project-folder names. A second existing chart, for the earlier single-task pilot, is [`docs/assets/harnessbench-task-043-results.svg`](docs/assets/harnessbench-task-043-results.svg). There is no hosted demo and no web leaderboard.
 
 ## Why try it
 
@@ -57,32 +57,34 @@ The dry run's safety block says `paid_model_calls_in_plan: false`. The executed 
 
 ### 3. Rebuild a published leaderboard
 
-The checked-in season `results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1` is GPT-5.4 at medium reasoning, nine unmodified tasks from [Qihoo360/harness-bench](https://github.com/Qihoo360/harness-bench), six harnesses, three attempts each.
+The original public bundle remains unchanged for provenance and may contain project-folder names. The commands below use its path-redacted replacement, listed in [`results/README.md`](results/README.md#default-evidence-links).
+
+The checked-in season `results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted` is GPT-5.4 at medium reasoning, nine unmodified tasks from [Qihoo360/harness-bench](https://github.com/Qihoo360/harness-bench), six harnesses, three attempts each.
 
 ```sh
 python3 tools/hb-evidence.py verify-season \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 ```
 
-A clean tree verifies 6,090 artifacts, `status: verified`, `season_status: provisional`, manifest `a77fb20926e1134fa3d54167bb8630c1516c2a6c2d4599e3ab6c8787f7b3c1eb`.
+A clean tree verifies 6,090 artifacts, `status: verified`, `season_status: provisional`. The replacement retains the same rankings and records its predecessor manifest digest.
 
 ```sh
-cd results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+cd results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 python3 ../../tools/hb-leaderboard.py \
   --manifest season-manifest.json \
   --results results.jsonl \
   --format markdown
 ```
 
-Regenerating that markdown reproduces the committed [`leaderboard.md`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1/leaderboard.md) as published. That published table ranked Hermes 4th and NanoBot 5th. Both were wrong: those harnesses exited cleanly after failing to start work, so their untouched repositories were scored as results.
+Regenerating that markdown reproduces the replacement [`leaderboard.md`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted/leaderboard.md). That published table ranked Hermes 4th and NanoBot 5th. Both were wrong: those harnesses exited cleanly after failing to start work, so their untouched repositories were scored as results.
 
-The sibling correction bundle [`results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1) records those runs as invalid in a reclassification ledger and leaves the published bundle byte-identical:
+The replacement correction bundle [`results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1`](results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1) records those runs as invalid and binds to the replacement season manifest:
 
 ```sh
 python3 tools/hb-evidence.py audit-season \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
 python3 tools/hb-evidence.py verify-correction \
-  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
+  results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1
 ```
 
 `audit-season` lists each run the trial-health check marks invalid, with its reason and transcript line. Names and versions below are the season manifest; scores are the corrected ranking.

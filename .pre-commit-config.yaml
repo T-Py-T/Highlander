@@ -73,3 +73,33 @@ repos:
         entry: python3 tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1
         language: system
         pass_filenames: false
+
+      - id: highlander-redacted-protocol-evidence
+        name: Verify redacted protocol evidence
+        entry: python3 tools/evidence-bundle.py verify results/fake-t002-protocol-r1-redacted
+        language: system
+        pass_filenames: false
+
+      - id: highlander-redacted-gpt56-season
+        name: Verify redacted GPT-5.6 season evidence
+        entry: python3 tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted
+        language: system
+        pass_filenames: false
+
+      - id: highlander-redacted-gpt54-season
+        name: Verify redacted GPT-5.4 season evidence
+        entry: python3 tools/hb-evidence.py verify-season results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted
+        language: system
+        pass_filenames: false
+
+      - id: highlander-redacted-gpt56-correction
+        name: Verify redacted GPT-5.6 correction
+        entry: python3 tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted-correction-1
+        language: system
+        pass_filenames: false
+
+      - id: highlander-redacted-gpt54-correction
+        name: Verify redacted GPT-5.4 correction
+        entry: python3 tools/hb-evidence.py verify-correction results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1
+        language: system
+        pass_filenames: false

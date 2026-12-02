@@ -154,6 +154,99 @@ def export_public_bundle(
     return verify_public_bundle(destination_root)
 
 
+def reexport_public_bundle(
+    source: str | Path, destination: str | Path, project_roots: Iterable[str]
+) -> dict[str, Any]:
+    """Create a redacted sibling copy of a verified public bundle."""
+
+    source_root = Path(source).expanduser().resolve()
+    destination_root = Path(destination).expanduser().resolve()
+    if destination_root.parent != source_root.parent:
+        raise EvidenceExportError("replacement bundle must sit beside its predecessor")
+    if destination_root.exists():
+        raise EvidenceExportError(f"replacement bundle is immutable: {destination_root}")
+    verify_public_bundle(source_root)
+    roots = sorted(set(project_roots), key=len, reverse=True)
+    if not roots:
+        raise EvidenceExportError("at least one established project root is required")
+    temporary = destination_root.with_name(destination_root.name + ".exporting")
+    if temporary.exists():
+        raise EvidenceExportError(f"stale temporary export exists: {temporary}")
+    root_count = 0
+    try:
+        shutil.copytree(source_root, temporary)
+        for path in _files_below(temporary):
+            if path.name == "artifact-manifest.json":
+                continue
+            raw = path.read_bytes()
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            if text is not None:
+                for root in roots:
+                    text, count = re.subn(
+                        re.escape(root) + r"(?![\w-]|\.[\w-])",
+                        "<PROJECT_ROOT>",
+                        text,
+                    )
+                    root_count += count
+                raw = text.encode("utf-8")
+            _reject_secret_material(path.relative_to(temporary), raw)
+            for root in roots:
+                residual = re.compile(
+                    re.escape(root.encode("utf-8")) + rb"(?![\w-]|\.[\w-])"
+                )
+                if residual.search(raw):
+                    raise EvidenceExportError(
+                        f"redaction root remains in {path.relative_to(temporary)}"
+                    )
+            path.write_bytes(raw)
+        report_path = temporary / "redaction-report.json"
+        redaction_report = _load_json(report_path, "redaction report")
+        counts: dict[str, int] = {}
+        for row in redaction_report.get("replacements", []):
+            placeholder = row.get("placeholder")
+            counts[placeholder] = counts.get(placeholder, 0) + row.get("occurrences", 0)
+        counts["<PROJECT_ROOT>"] = counts.get("<PROJECT_ROOT>", 0) + root_count
+        redaction_report["replacements"] = [
+            {"placeholder": placeholder, "occurrences": count}
+            for placeholder, count in counts.items()
+        ]
+        _write_json(report_path, redaction_report)
+        provenance_path = temporary / "runner-provenance.json"
+        provenance = _load_json(provenance_path, "runner provenance")
+        provenance["publication_exporter"] = {
+            "name": "highlander.evidence.reexport_public_bundle",
+            "version": 1,
+        }
+        provenance["publication_predecessor"] = {
+            "bundle": source_root.name,
+            "manifest_sha256": _sha256(
+                (source_root / "artifact-manifest.json").read_bytes()
+            ),
+        }
+        _write_json(provenance_path, provenance)
+        original_manifest = _load_json(
+            source_root / "artifact-manifest.json", "source artifact manifest"
+        )
+        _write_json(
+            temporary / "artifact-manifest.json",
+            _build_manifest(
+                temporary,
+                generated_at=original_manifest.get("generated_at"),
+                source_manifest_sha256=_sha256(
+                    (source_root / "artifact-manifest.json").read_bytes()
+                ),
+            ),
+        )
+        os.replace(temporary, destination_root)
+    except BaseException:
+        shutil.rmtree(temporary, ignore_errors=True)
+        raise
+    return verify_public_bundle(destination_root)
+
+
 def verify_public_bundle(bundle: str | Path) -> dict[str, Any]:
     """Verify every public artifact against its regenerated manifest."""
 
@@ -260,7 +353,7 @@ def _sanitize_bytes(
         count = text.count(source)
         if count:
             text = text.replace(source, placeholder)
-        counts[placeholder] = count
+        counts[placeholder] = counts.get(placeholder, 0) + count
     return text.encode("utf-8"), counts
 
 
