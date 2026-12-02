@@ -323,7 +323,7 @@
     {
       "bytes": 808,
       "path": "redaction-report.json",
-      "sha256": "060b7118b68a29b10ba2a53bc882245b04a74c2fee227d016d070ef55d682029"
+      "sha256": "41baa2d480ce6a626a597efe16539c56333f7b4fe5502d7992fc4ff889ac80e9"
     },
     {
       "bytes": 474991,
@@ -1176,9 +1176,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 1537,
+      "bytes": 1540,
       "path": "trials/005-039-repo-architecture-map-nanobot-a01-r01/native/stdout.raw",
-      "sha256": "d347a6de118051a2a59c6650edd4a1dc201e8b8fa55ef83377b1ea109f64ff90"
+      "sha256": "82a7a054bb95cfdf678c0d5b8e7dc1e686a34158a3a5887dcddb9c8e84f7e7cc"
     },
     {
       "bytes": 0,
@@ -1201,9 +1201,9 @@
       "sha256": "d2cfdb96f57b78237bbef76f8599530e91677c118992b247481a341d0754743e"
     },
     {
-      "bytes": 6881,
+      "bytes": 6884,
       "path": "trials/005-039-repo-architecture-map-nanobot-a01-r01/upstream-result.json",
-      "sha256": "c97a5781b32264e5cd25830c50340197aad7f1e31b5ec3045b90a15a310a12c0"
+      "sha256": "d07b1f6c60ba4db5844bf0e1a4f4c7c36c04b65a196cfbefb316dab346dd64f6"
     },
     {
       "bytes": 400,
@@ -1566,9 +1566,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 2732,
+      "bytes": 2735,
       "path": "trials/007-039-repo-architecture-map-nanobot-a02-r01/native/stdout.raw",
-      "sha256": "586e92a01df1a3622d9aa617bea313da644414ad1c76727f671be23e47e83c4c"
+      "sha256": "aabcf91a565d9d1b191ac225f95a28025a4d8dd30bfa2469b637ebd817f1a286"
     },
     {
       "bytes": 0,
@@ -1591,9 +1591,9 @@
       "sha256": "ad7b8697c7723961bf73e5fb539fd4cf1343969af75e3e051d027e29f031f193"
     },
     {
-      "bytes": 8094,
+      "bytes": 7415,
       "path": "trials/007-039-repo-architecture-map-nanobot-a02-r01/upstream-result.json",
-      "sha256": "f8e3674ba30966b83b89af49f80b60c8950176a2347aa6dd882aa56b66828206"
+      "sha256": "e697e5e36ac5889625b424abacb04a387936d6c9dc4ca7cad853bf543acccf69"
     },
     {
       "bytes": 400,
@@ -2911,9 +2911,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 2679,
+      "bytes": 2682,
       "path": "trials/014-039-repo-architecture-map-nanobot-a03-r01/native/stdout.raw",
-      "sha256": "a5cf6836501ea5c695a4bdac042c3eea059ee827a8e78bb77015fb4a77a968b7"
+      "sha256": "e8624d6329550da17482d0c301a70e262ac953793795c2b872d958b83443795a"
     },
     {
       "bytes": 0,
@@ -2936,9 +2936,9 @@
       "sha256": "bc68a612283e51b863151507cf4492faa780ca3a9f34f91249ea11fd0592da20"
     },
     {
-      "bytes": 8040,
+      "bytes": 6328,
       "path": "trials/014-039-repo-architecture-map-nanobot-a03-r01/upstream-result.json",
-      "sha256": "5ba82ebc7b1cb7bac87d6ea12fba9bf2d8b9c9cabfa54d701f08b72089cad6be"
+      "sha256": "1cd512c4f9256dc63ce7ea0bf29b39b29db11141f513c8c0ed60d2568f4fece4"
     },
     {
       "bytes": 400,
@@ -9746,9 +9746,9 @@
       "sha256": "ae3a6df39610292a7ad17c0edc7c12bf44733edba0c8e630b1ab501934281e45"
     },
     {
-      "bytes": 7337,
+      "bytes": 6802,
       "path": "trials/057-064-service-dependency-triage-hermes-a01-r01/upstream-result.json",
-      "sha256": "a93c7c03db2cdbae2d844a116971b92ca70c99d0f469ad70bef62d158df56508"
+      "sha256": "8d896d104dc678c80e142435fd53825f4ea18bd1262622973c509f5c5e98592c"
     },
     {
       "bytes": 477,
@@ -10631,9 +10631,9 @@
       "sha256": "2ff109f4561dc52d65f785024a6d22b3bd38cbd915f33f6aba4b6eb4cf54f4ad"
     },
     {
-      "bytes": 7621,
+      "bytes": 6310,
       "path": "trials/063-064-service-dependency-triage-hermes-a02-r01/upstream-result.json",
-      "sha256": "b5f7c8637f931c20432db21913628c69799ea641a9bbd30c599247b5b8470520"
+      "sha256": "354731fe75b1eb9e8e6e7faee4a0135b9e271b8e76b531d91f20e23b0831a852"
     },
     {
       "bytes": 478,
@@ -11686,9 +11686,9 @@
       "sha256": "7e3ccfab02d68095d7847367e6f5860157d597c44633b35e2d15b48d76a40b94"
     },
     {
-      "bytes": 7642,
+      "bytes": 6523,
       "path": "trials/070-064-service-dependency-triage-hermes-a03-r01/upstream-result.json",
-      "sha256": "38f5367969c6eb89be99057a34fbf407a7b0226bf037b241917c3070854e010c"
+      "sha256": "784249269beaab35c0b495bc13d442773f56fd25f6369d8d4c3fbada9106ee63"
     },
     {
       "bytes": 477,

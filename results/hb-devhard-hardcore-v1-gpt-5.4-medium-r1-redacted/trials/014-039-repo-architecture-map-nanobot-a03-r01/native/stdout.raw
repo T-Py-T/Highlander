@@ -6,7 +6,7 @@
   Created memory/MEMORY.md
   Created memory/history.jsonl
 2026-08-31 13:56:44.817 | INFO     | nanobot.utils.gitstore:init:113 - Git store initialized at /workspace
-2026-08-31 13:56:44.830 | INFO     | nanobot.agent.loop:_process_message:958 - Processing message from cli:user: You are given a small Python service repository at `<PROJECT_ROOT>
+2026-08-31 13:56:44.830 | INFO     | nanobot.agent.loop:_process_message:958 - Processing message from cli:user: You are given a small Python service repository at `<PROJECT_ROOT>...
 2026-08-31 13:56:59.907 | INFO     | nanobot.agent.loop:before_execute_tools:133 - Tool call: list_dir({"path": "<SOURCE_EVIDENCE_ROOT>/trials/014-039-repo-architecture-map-nanobot-a03-r01/hb-work/nanobot/gpt-5.4/oc-benc)
 2026-08-31 13:56:59.907 | INFO     | nanobot.agent.loop:before_execute_tools:133 - Tool call: glob({"pattern": "**/*", "path": "<SOURCE_EVIDENCE_ROOT>/trials/014-039-repo-architecture-map-nanobot-a03-r01/hb-work/nano)
 2026-08-31 13:56:59.908 | INFO     | nanobot.agent.loop:before_execute_tools:133 - Tool call: grep({"pattern": "minisvc|register_routes|main|create_order|readonly|retry|audit", "path": "<SOURCE_EVIDENCE_ROOT>/trials/)

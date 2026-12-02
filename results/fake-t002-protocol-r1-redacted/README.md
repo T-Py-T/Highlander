@@ -16,5 +16,5 @@ The fake success/failure outcomes exercise evidence semantics; they do not mean 
 From a Highlander checkout containing this bundle, verify every retained artifact with:
 
 ```text
-python3 tools/evidence-bundle.py verify results/fake-t002-protocol-r1
+python3 tools/evidence-bundle.py verify results/fake-t002-protocol-r1-redacted
 ```

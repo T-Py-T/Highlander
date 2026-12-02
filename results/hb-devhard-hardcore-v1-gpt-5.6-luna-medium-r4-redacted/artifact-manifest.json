@@ -1171,9 +1171,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 6899,
+      "bytes": 6902,
       "path": "trials/005-039-repo-architecture-map-nanobot-a01-r01/native/stdout.raw",
-      "sha256": "ca2b3f22fc9cda398c87f446ce1914b5c499a49b93fbd1ef5b1872c5ac2ef273"
+      "sha256": "401689fe497eafdc83e67b56004c471002b952ee9d2e35a96864dfa1265e2363"
     },
     {
       "bytes": 0,
@@ -1196,9 +1196,9 @@
       "sha256": "8cf2d2b7e5d9f3f3372004f363e970676c731ea8952d043c4d8eb12572f0e2ca"
     },
     {
-      "bytes": 13025,
+      "bytes": 13028,
       "path": "trials/005-039-repo-architecture-map-nanobot-a01-r01/upstream-result.json",
-      "sha256": "1be934610a35d34bc9a30e14e2afaba0e7d5c67a27ad581dede48750b571730d"
+      "sha256": "f4ecc1e2a3dcaebbb67c0f238b66215cf6f5f80e65f06182e0a34ceb8d62e865"
     },
     {
       "bytes": 400,
@@ -1586,9 +1586,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 6260,
+      "bytes": 6263,
       "path": "trials/007-039-repo-architecture-map-nanobot-a02-r01/native/stdout.raw",
-      "sha256": "7d4b9bbf2b9c29b975bd4184aba41ad4f1a97dc99ed54b97611db2aed1f69167"
+      "sha256": "b4e7792de8f4a2011ff067a7fe8a02e5e34398aee0381eb778cd5ebf18ce7e6b"
     },
     {
       "bytes": 0,
@@ -1611,9 +1611,9 @@
       "sha256": "cdf03d8cb38853359eeb0f9480ec9ccbd5c7f7e3c1f0fd1ef558effd454e3164"
     },
     {
-      "bytes": 12381,
+      "bytes": 12384,
       "path": "trials/007-039-repo-architecture-map-nanobot-a02-r01/upstream-result.json",
-      "sha256": "deba49fa74cf8ea7d636a1f03e6da0ac2c709484ee0fa07d3b0cde49c43b76c5"
+      "sha256": "ef71b09c5f98a673d251a5c3a698ed63d852070d14e359f709aa3cef9cfed8b7"
     },
     {
       "bytes": 400,
@@ -2886,9 +2886,9 @@
       "sha256": "b68e00abe3b8d7ea5434220ca3dd8ef0a34b96a47317588dbdd53e7a5dc9e50f"
     },
     {
-      "bytes": 6608,
+      "bytes": 6611,
       "path": "trials/014-039-repo-architecture-map-nanobot-a03-r01/native/stdout.raw",
-      "sha256": "e51745d085a326c9fb253cecfca09b2a3eafc4766ef7a900c2be704c2a85bae1"
+      "sha256": "86b76884e98d4870b68df575ef660858b35a2d3f1da32a74048bb13c1309e3b4"
     },
     {
       "bytes": 0,
@@ -2911,9 +2911,9 @@
       "sha256": "a3aae57d3b6159ef33e5ee66376e1b5a26fcd7702815f4de89c0d8a6b22b8f55"
     },
     {
-      "bytes": 12721,
+      "bytes": 12724,
       "path": "trials/014-039-repo-architecture-map-nanobot-a03-r01/upstream-result.json",
-      "sha256": "33b907776fe72827efd47d843c7c21704891e30927f3943e442f6147c98a8e0c"
+      "sha256": "f6dd26db75f8d58b20e9d16922217e79ec10cfc2e865aa8f9094831a369564f6"
     },
     {
       "bytes": 400,

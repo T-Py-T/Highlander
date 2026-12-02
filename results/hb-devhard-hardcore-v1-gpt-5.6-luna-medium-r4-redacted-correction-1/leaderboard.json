@@ -548,7 +548,7 @@
   "correction": {
     "correction_id": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted-correction-1",
     "original_bundle": "hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4-redacted",
-    "original_manifest_sha256": "3aced54731232d7fa7d2dfff7bf694040cdf232e5d77631af698f09d30a385b1"
+    "original_manifest_sha256": "699015b66963857e390815b3bfa8cf3be5f385077853dfe7cd9c8224e89272ac"
   },
   "pack_id": "hb-devhard-hardcore-v1",
   "process_score": null,

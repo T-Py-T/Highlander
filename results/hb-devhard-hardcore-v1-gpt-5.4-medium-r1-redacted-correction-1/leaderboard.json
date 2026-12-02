@@ -512,7 +512,7 @@
   "correction": {
     "correction_id": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted-correction-1",
     "original_bundle": "hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted",
-    "original_manifest_sha256": "b5670f2b568004f2cdec58254a8c0b557ca14cc8f6be23c3e34c68d76450f95d"
+    "original_manifest_sha256": "f322eaaa23b5308a69fad970a686979ac538dad1bb61be2fac918f6c651990f3"
   },
   "pack_id": "hb-devhard-hardcore-v1",
   "process_score": null,

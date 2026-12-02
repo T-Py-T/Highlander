@@ -501,6 +501,16 @@ def reexport_public_season(
     if destination_root.exists():
         raise PilotEvidenceError(f"replacement season is immutable: {destination_root}")
     verify_season_bundle(source_root)
+    source_manifest = _load_json(
+        source_root / "artifact-manifest.json", "source season manifest"
+    )
+    source_artifacts = _verify_public_manifest(source_root, source_manifest)
+    if any(path.name == "artifact-manifest.json" for path in source_artifacts):
+        raise PilotEvidenceError("nested artifact manifests are not season members")
+    trial_manifest_dirs = [
+        path.parent.relative_to(source_root)
+        for path in sorted((source_root / "trials").glob("*/artifact-manifest.json"))
+    ]
     roots = list(project_roots)
     if not roots:
         raise PilotEvidenceError("at least one established project root is required")
@@ -514,16 +524,17 @@ def reexport_public_season(
         raise PilotEvidenceError(f"stale temporary export exists: {temporary}")
     project_root_count = 0
     try:
-        shutil.copytree(source_root, temporary)
-        for path in _files_below(temporary):
-            if path.name == "artifact-manifest.json":
-                continue
-            sanitized, counts = _sanitize_bytes(path.read_bytes(), replacements)
+        temporary.mkdir(parents=True)
+        for relative in source_artifacts:
+            source_path = source_root / relative
+            path = temporary / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            sanitized, counts = _sanitize_bytes(source_path.read_bytes(), replacements)
             project_root_count += counts.get("<PROJECT_ROOT>", 0)
-            _reject_secret_material(path.relative_to(temporary), sanitized)
+            _reject_secret_material(relative, sanitized)
             if any(_contains_path_root(sanitized, root) for root in roots):
                 raise PilotEvidenceError(
-                    f"project root redaction remains in {path.relative_to(temporary)}"
+                    f"project root redaction remains in {relative}"
                 )
             path.write_bytes(sanitized)
         redaction_path = temporary / "redaction-report.json"
@@ -542,8 +553,8 @@ def reexport_public_season(
             for placeholder, count in replacement_counts.items()
         ]
         _write_json(redaction_path, redaction_report)
-        for nested in sorted((temporary / "trials").glob("*/artifact-manifest.json")):
-            _write_public_manifest(nested.parent)
+        for relative in trial_manifest_dirs:
+            _write_public_manifest(temporary / relative)
         manifest = _load_json(temporary / "season-manifest.json", "season manifest")
         manifest["publication"] = {
             "exporter": "highlander.hb_evidence.reexport_public_season",
@@ -554,12 +565,25 @@ def reexport_public_season(
             ),
         }
         _write_json(temporary / "season-manifest.json", manifest)
+        _assert_public_copy_redacted(temporary, roots)
         _write_sealed_manifest(temporary)
         os.replace(temporary, destination_root)
     except BaseException:
         shutil.rmtree(temporary, ignore_errors=True)
         raise
     return verify_season_bundle(destination_root)
+
+
+def _assert_public_copy_redacted(root: Path, project_roots: Iterable[str]) -> None:
+    for path in _files_below(root):
+        raw = path.read_bytes()
+        relative = path.relative_to(root)
+        _reject_secret_material(relative, raw)
+        for project_root in project_roots:
+            if _contains_path_root(raw, project_root):
+                raise PilotEvidenceError(
+                    f"project root redaction remains in {relative}"
+                )
 
 
 def verify_season_bundle(bundle: str | Path) -> dict[str, Any]:
@@ -757,6 +781,12 @@ def reexport_correction_bundle(
         raise PilotEvidenceError(f"replacement correction is immutable: {destination_root}")
     verify_correction_bundle(source_root)
     verify_season_bundle(season_root)
+    source_manifest = _load_json(
+        source_root / "artifact-manifest.json", "source correction seal"
+    )
+    source_artifacts = _verify_public_manifest(source_root, source_manifest)
+    if any(path.name == "artifact-manifest.json" for path in source_artifacts):
+        raise PilotEvidenceError("nested artifact manifests are not correction members")
     roots = list(project_roots)
     if not roots:
         raise PilotEvidenceError("at least one established project root is required")
@@ -765,40 +795,43 @@ def reexport_correction_bundle(
         key=lambda item: len(item[0]),
         reverse=True,
     )
-    predecessor = _load_json(source_root / CORRECTION_MANIFEST, "correction manifest")
-    correction = dict(predecessor)
-    correction.update(
-        {
-            "correction_id": destination_root.name,
-            "exporter": "highlander.hb_evidence.reexport_correction_bundle",
-            "exporter_version": 1,
-            "original_bundle": season_root.name,
-            "original_manifest_sha256": _sha256(
-                (season_root / "artifact-manifest.json").read_bytes()
-            ),
-            "predecessor_correction_bundle": source_root.name,
-            "predecessor_correction_manifest_sha256": _sha256(
-                (source_root / CORRECTION_MANIFEST).read_bytes()
-            ),
-        }
+    predecessor_correction_manifest_sha256 = _sha256(
+        (source_root / CORRECTION_MANIFEST).read_bytes()
     )
     temporary = destination_root.with_name(destination_root.name + ".exporting")
     if temporary.exists():
         raise PilotEvidenceError(f"stale temporary export exists: {temporary}")
     project_root_count = 0
     try:
-        shutil.copytree(source_root, temporary)
-        for path in _files_below(temporary):
-            if path.name == "artifact-manifest.json":
-                continue
-            sanitized, counts = _sanitize_bytes(path.read_bytes(), replacements)
+        temporary.mkdir(parents=True)
+        for relative in source_artifacts:
+            source_path = source_root / relative
+            path = temporary / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            sanitized, counts = _sanitize_bytes(source_path.read_bytes(), replacements)
             project_root_count += counts.get("<PROJECT_ROOT>", 0)
-            _reject_secret_material(path.relative_to(temporary), sanitized)
+            _reject_secret_material(relative, sanitized)
             if any(_contains_path_root(sanitized, root) for root in roots):
                 raise PilotEvidenceError(
-                    f"project root redaction remains in {path.relative_to(temporary)}"
+                    f"project root redaction remains in {relative}"
                 )
             path.write_bytes(sanitized)
+        correction = _load_json(temporary / CORRECTION_MANIFEST, "correction manifest")
+        correction.update(
+            {
+                "correction_id": destination_root.name,
+                "exporter": "highlander.hb_evidence.reexport_correction_bundle",
+                "exporter_version": 1,
+                "original_bundle": season_root.name,
+                "original_manifest_sha256": _sha256(
+                    (season_root / "artifact-manifest.json").read_bytes()
+                ),
+                "predecessor_correction_bundle": source_root.name,
+                "predecessor_correction_manifest_sha256": (
+                    predecessor_correction_manifest_sha256
+                ),
+            }
+        )
         correction["redaction_report"] = {
             "method": "verified public-copy root replacement",
             "replacements": [
@@ -827,6 +860,7 @@ def reexport_correction_bundle(
         (temporary / "leaderboard.md").write_text(
             leaderboard_markdown(summary), encoding="utf-8"
         )
+        _assert_public_copy_redacted(temporary, roots)
         _write_sealed_manifest(temporary)
         os.replace(temporary, destination_root)
     except BaseException:

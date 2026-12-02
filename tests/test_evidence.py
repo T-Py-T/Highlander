@@ -159,6 +159,12 @@ class PublicEvidenceTests(unittest.TestCase):
         source_digest = hashlib.sha256(
             (source / "artifact-manifest.json").read_bytes()
         ).hexdigest()
+        unverified_manifest = source / "notes" / "artifact-manifest.json"
+        unverified_manifest.parent.mkdir()
+        unverified_manifest.write_text(
+            '{"path":"<SOURCE_EVIDENCE_ROOT>/unverified"}\n', encoding="utf-8"
+        )
+        verify_public_bundle(source)
         destination = self.root / "public" / "fake-t002-r2"
 
         result = reexport_public_bundle(
@@ -166,6 +172,11 @@ class PublicEvidenceTests(unittest.TestCase):
         )
 
         self.assertEqual(result["status"], "verified")
+        self.assertFalse((destination / "notes" / "artifact-manifest.json").exists())
+        self.assertIn(
+            f"verify results/{destination.name}",
+            (destination / "README.md").read_text(encoding="utf-8"),
+        )
         redaction_report = json.loads(
             (destination / "redaction-report.json").read_text(encoding="utf-8")
         )

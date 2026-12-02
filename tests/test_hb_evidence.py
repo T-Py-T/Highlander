@@ -10,9 +10,12 @@ from pathlib import Path
 
 from highlander.hb_evidence import (
     PilotEvidenceError,
+    export_correction_bundle,
     export_pilot_bundle,
     export_season_bundle,
+    reexport_correction_bundle,
     reexport_public_season,
+    verify_correction_bundle,
     verify_pilot_bundle,
     verify_season_bundle,
 )
@@ -326,6 +329,31 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             and "/.highlander/upstream/" in value
         )
         retained_project = retained_path.split("/.highlander/upstream/", 1)[0]
+        correction_fixture = (
+            Path(__file__).resolve().parents[1]
+            / "results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-correction-1"
+        )
+        correction_records = [
+            json.loads(line)
+            for line in (correction_fixture / "reclassifications.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        ]
+        expired_token_record = next(
+            record
+            for record in correction_records
+            if record["invalid_reason"] == "authentication_unavailable"
+        )
+        original_season = correction_fixture.parent / json.loads(
+            (correction_fixture / "correction-manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )["original_bundle"]
+        expired_token_line = (
+            original_season / expired_token_record["evidence"]["path"]
+        ).read_text(encoding="utf-8").splitlines()[
+            expired_token_record["evidence"]["line"] - 1
+        ]
         (native / "stdout.raw").write_text(
             (native / "stdout.raw").read_text(encoding="utf-8")
             + "\nproject=" + str(project) + "/.highlander/runs/related-run"
@@ -335,7 +363,9 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             + "\nsourceEvidence=" + str(source) + "/trials/record.json"
             + "\nrunner=" + str(self.runner) + "/README.md"
             + "\npunctuation=repo at `" + str(project) + "`."
-            + "\nhomePunctuation=" + str(Path.home()) + ").\n",
+            + "\nhomePunctuation=" + str(Path.home()) + ").\n"
+            + "publicRoot=" + retained_path + "\n"
+            + expired_token_line + "\n",
             encoding="utf-8",
         )
         self._write_json(
@@ -348,6 +378,7 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             "season_id": "season-r1",
             "task_id": "task-a",
             "harness_id": "omp",
+            "artifact_path": "trials/001-task-a-omp-a01-r01",
             "attempt": 1,
             "retry": 1,
             "sequence": 1,
@@ -416,13 +447,32 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(exported_result["outcome_score"], 0.75)
         verify_season_bundle(output)
+        unverified_manifest = output / "notes" / "artifact-manifest.json"
+        unverified_manifest.parent.mkdir()
+        unverified_manifest.write_text(
+            json.dumps({"path": retained_project + "/unverified"}) + "\n",
+            encoding="utf-8",
+        )
+        verify_season_bundle(output)
         original_manifest_digest = hashlib.sha256(
             (output / "artifact-manifest.json").read_bytes()
         ).hexdigest()
         reexported = reexport_public_season(
-            output, output.parent / "season-r1-redacted", ["/private/old/project"]
+            output, output.parent / "season-r1-redacted", [retained_project]
         )
         self.assertEqual(reexported["status"], "verified")
+        replacement_season = output.parent / "season-r1-redacted"
+        self.assertFalse(
+            (replacement_season / "notes" / "artifact-manifest.json").exists()
+        )
+        replacement_transcript = (
+            replacement_season / "trials/001-task-a-omp-a01-r01/native/stdout.raw"
+        ).read_text()
+        self.assertIn(
+            "publicRoot=<PROJECT_ROOT>" + retained_path.removeprefix(retained_project),
+            replacement_transcript,
+        )
+        self.assertNotIn(retained_project, replacement_transcript)
         self.assertEqual(
             json.loads((output.parent / "season-r1-redacted" / "leaderboard.json").read_text())
             ["contenders"][0]["metrics"]["overall_outcome"],
@@ -444,11 +494,62 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
         )
         placeholders = [row["placeholder"] for row in redaction["replacements"]]
         self.assertEqual(len(placeholders), len(set(placeholders)))
+        correction_source = output.parent / "season-r1-correction-1"
+        export_correction_bundle(output, correction_source)
+        correction_path = correction_source / "correction-manifest.json"
+        correction = json.loads(correction_path.read_text(encoding="utf-8"))
+        correction["reason"] += " Private path: " + retained_project + "/notes."
+        correction_path.write_text(
+            json.dumps(correction, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        correction_seal_path = correction_source / "artifact-manifest.json"
+        correction_seal = json.loads(correction_seal_path.read_text(encoding="utf-8"))
+        correction_bytes = correction_path.read_bytes()
+        for record in correction_seal["artifacts"]:
+            if record["path"] == "correction-manifest.json":
+                record["sha256"] = hashlib.sha256(correction_bytes).hexdigest()
+                record["bytes"] = len(correction_bytes)
+        correction_seal_path.write_text(
+            json.dumps(correction_seal, indent=2, ensure_ascii=False, sort_keys=True)
+            + "\n",
+            encoding="utf-8",
+        )
+        unverified_correction_manifest = (
+            correction_source / "notes" / "artifact-manifest.json"
+        )
+        unverified_correction_manifest.parent.mkdir()
+        unverified_correction_manifest.write_text(
+            json.dumps({"path": retained_project + "/unverified"}) + "\n",
+            encoding="utf-8",
+        )
+        verify_correction_bundle(correction_source)
+        original_ledger = (correction_source / "reclassifications.jsonl").read_bytes()
+        correction_destination = output.parent / "season-r1-redacted-correction-1"
+        correction_result = reexport_correction_bundle(
+            correction_source,
+            replacement_season,
+            correction_destination,
+            [retained_project],
+        )
+        self.assertEqual(correction_result["reclassified_run_count"], 1)
+        self.assertEqual(
+            (correction_destination / "reclassifications.jsonl").read_bytes(),
+            original_ledger,
+        )
+        redacted_correction = json.loads(
+            (correction_destination / "correction-manifest.json").read_text()
+        )
+        self.assertIn("Private path: <PROJECT_ROOT>/notes", redacted_correction["reason"])
+        self.assertNotIn(retained_project, redacted_correction["reason"])
+        self.assertFalse(
+            (correction_destination / "notes" / "artifact-manifest.json").exists()
+        )
         with self.assertRaisesRegex(PilotEvidenceError, "immutable"):
             reexport_public_season(
                 output,
                 output.parent / "season-r1-redacted",
-                ["/private/old/project"],
+                [retained_project],
             )
         tampered_season = output.parent / "season-r1-tampered"
         shutil.copytree(output, tampered_season)
@@ -457,7 +558,7 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             reexport_public_season(
                 tampered_season,
                 output.parent / "season-r1-rejected",
-                ["/private/old/project"],
+                [retained_project],
             )
         with (native / "stdout.raw").open("a", encoding="utf-8") as handle:
             handle.write(

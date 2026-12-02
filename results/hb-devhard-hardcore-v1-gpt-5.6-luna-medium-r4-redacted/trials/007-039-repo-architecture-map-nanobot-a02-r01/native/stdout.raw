@@ -6,7 +6,7 @@
   Created memory/MEMORY.md
   Created memory/history.jsonl
 2026-08-31 03:47:17.449 | INFO     | nanobot.utils.gitstore:init:113 - Git store initialized at /workspace
-2026-08-31 03:47:17.458 | INFO     | nanobot.agent.loop:_process_message:958 - Processing message from cli:user: You are given a small Python service repository at `<PROJECT_ROOT>
+2026-08-31 03:47:17.458 | INFO     | nanobot.agent.loop:_process_message:958 - Processing message from cli:user: You are given a small Python service repository at `<PROJECT_ROOT>...
 2026-08-31 03:47:21.460 | INFO     | nanobot.agent.loop:before_execute_tools:133 - Tool call: list_dir({"path": "/workspace", "recursive": false, "max_entries": 50})
 2026-08-31 03:47:21.465 | DEBUG    | nanobot.agent.loop:after_iteration:158 - LLM usage: prompt=0 completion=0 cached=0
 2026-08-31 03:47:24.297 | INFO     | nanobot.agent.loop:before_execute_tools:133 - Tool call: list_dir({"path": "/workspace/in/repo", "recursive": true, "max_entries": 200})

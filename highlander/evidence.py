@@ -166,6 +166,12 @@ def reexport_public_bundle(
     if destination_root.exists():
         raise EvidenceExportError(f"replacement bundle is immutable: {destination_root}")
     verify_public_bundle(source_root)
+    source_manifest = _load_json(
+        source_root / "artifact-manifest.json", "source artifact manifest"
+    )
+    source_artifacts = _verify_manifest(source_root, source_manifest)
+    if any(path.name == "artifact-manifest.json" for path in source_artifacts):
+        raise EvidenceExportError("nested artifact manifests are not public bundle members")
     roots = sorted(set(project_roots), key=len, reverse=True)
     if not roots:
         raise EvidenceExportError("at least one established project root is required")
@@ -174,11 +180,12 @@ def reexport_public_bundle(
         raise EvidenceExportError(f"stale temporary export exists: {temporary}")
     root_count = 0
     try:
-        shutil.copytree(source_root, temporary)
-        for path in _files_below(temporary):
-            if path.name == "artifact-manifest.json":
-                continue
-            raw = path.read_bytes()
+        temporary.mkdir(parents=True)
+        for relative in source_artifacts:
+            source_path = source_root / relative
+            path = temporary / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            raw = source_path.read_bytes()
             try:
                 text = raw.decode("utf-8")
             except UnicodeDecodeError:
@@ -227,6 +234,20 @@ def reexport_public_bundle(
             ),
         }
         _write_json(provenance_path, provenance)
+        _retarget_bundle_verification_command(
+            temporary / "README.md", destination_root.name
+        )
+        for path in _files_below(temporary):
+            raw = path.read_bytes()
+            _reject_secret_material(path.relative_to(temporary), raw)
+            for root in roots:
+                if re.search(
+                    re.escape(root.encode("utf-8")) + rb"(?![\w-]|\.[\w-])",
+                    raw,
+                ):
+                    raise EvidenceExportError(
+                        f"redaction root remains in {path.relative_to(temporary)}"
+                    )
         original_manifest = _load_json(
             source_root / "artifact-manifest.json", "source artifact manifest"
         )
@@ -245,6 +266,19 @@ def reexport_public_bundle(
         shutil.rmtree(temporary, ignore_errors=True)
         raise
     return verify_public_bundle(destination_root)
+
+
+def _retarget_bundle_verification_command(readme_path: Path, destination_name: str) -> None:
+    readme = readme_path.read_text(encoding="utf-8")
+    command = re.compile(
+        r"(?m)^(python3 tools/evidence-bundle.py verify )results/[^\s`]+$"
+    )
+    updated, count = command.subn(
+        lambda match: f"{match.group(1)}results/{destination_name}", readme
+    )
+    if count != 1:
+        raise EvidenceExportError("public bundle README must contain one verification command")
+    readme_path.write_text(updated, encoding="utf-8")
 
 
 def verify_public_bundle(bundle: str | Path) -> dict[str, Any]:
