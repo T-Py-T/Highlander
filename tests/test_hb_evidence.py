@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -647,6 +648,37 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             export_season_bundle(source, output, self.runner)
         self.assertFalse(output.exists())
         self.assertFalse(output.with_name(output.name + ".exporting").exists())
+
+    def test_gpt54_reexport_preserves_non_root_transcript_bytes(self):
+        repository = Path(__file__).resolve().parents[1]
+        source = (
+            repository / "results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1"
+        )
+        replacement = (
+            repository / "results/hb-devhard-hardcore-v1-gpt-5.4-medium-r1-redacted"
+        )
+        project_prefix = re.compile(
+            re.escape(b"<HOME>/Documents/Home") + rb"(?![\w-]|\.[\w-])"
+        )
+        trials = (
+            "trials/063-064-service-dependency-triage-hermes-a02-r01",
+            "trials/007-039-repo-architecture-map-nanobot-a02-r01",
+            "trials/014-039-repo-architecture-map-nanobot-a03-r01",
+            "trials/057-064-service-dependency-triage-hermes-a01-r01",
+            "trials/070-064-service-dependency-triage-hermes-a03-r01",
+        )
+        mismatches = []
+        for trial in trials:
+            original = (source / trial / "upstream-result.json").read_bytes()
+            expected = project_prefix.sub(b"<PROJECT_ROOT>", original)
+            actual = (replacement / trial / "upstream-result.json").read_bytes()
+            if actual != expected:
+                mismatches.append(trial)
+        if mismatches:
+            self.fail(
+                "upstream-result transcripts changed outside the established "
+                "project prefix: " + ", ".join(mismatches)
+            )
 
 
 if __name__ == "__main__":
