@@ -151,6 +151,11 @@ python3 tools/hb-evidence.py verify-season \
   results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4
 ```
 
+When the source is outside the conventional `.highlander/runs/` layout, supply
+each source project root explicitly with a repeatable `--project-root PATH`.
+The exporter refuses to publish when it cannot establish a project root. Its
+redaction report records placeholders and counts, never root values.
+
 ## GPT-5.4 matched companion commands
 
 Use the same lifecycle with the GPT-5.4 protocol and companion manifest:

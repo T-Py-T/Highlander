@@ -80,6 +80,16 @@ and combined scores null, records a redaction report and clean runner commit,
 and regenerates exact public manifests. Native token and cost accounting stays
 explicitly non-comparable across Harnesses.
 
+Season exports discover the source project root when `--source` is below the
+conventional `.highlander/runs/` directory. The source project root is distinct
+from the clean checkout used for runner provenance. For nonstandard layouts or
+historical roots, repeat `--project-root PATH` on `export-season`; exports fail
+closed when no project root can be established. The exporter redacts supplied,
+resolved, and home-redacted spellings with `<PROJECT_ROOT>`, preserves the more
+specific evidence and runner placeholders, and scans the same roots before
+sealing. The public report contains placeholder names and replacement counts,
+not root values.
+
 ## Three control proofs
 
 A strict Trial needs all three:

@@ -37,6 +37,7 @@ def main() -> int:
     export_season.add_argument("--source", required=True)
     export_season.add_argument("--output", required=True)
     export_season.add_argument("--runner-repository", default=str(ROOT))
+    export_season.add_argument("--project-root", action="append", default=[])
     verify_season = sub.add_parser("verify-season")
     verify_season.add_argument("bundle")
     audit = sub.add_parser(
@@ -62,7 +63,10 @@ def main() -> int:
             result = verify_pilot_bundle(args.bundle)
         elif args.command == "export-season":
             result = export_season_bundle(
-                args.source, args.output, args.runner_repository
+                args.source,
+                args.output,
+                args.runner_repository,
+                project_roots=args.project_root,
             )
         elif args.command == "verify-season":
             result = verify_season_bundle(args.bundle)

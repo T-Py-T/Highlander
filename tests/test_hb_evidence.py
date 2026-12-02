@@ -1,6 +1,7 @@
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +17,7 @@ from highlander.hb_evidence import (
 
 class HarnessBenchEvidenceTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
+        self.temporary = tempfile.TemporaryDirectory(dir=Path.home())
         self.root = Path(self.temporary.name)
         self.runner = self.root / "runner"
         self.runner.mkdir()
@@ -261,7 +262,8 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
         self.assertEqual(report["provider_encrypted_payloads_redacted"], 2)
 
     def test_season_export_rebuilds_ranked_leaderboard(self):
-        source = self.root / "private" / "season-r1"
+        project = self.root / "project"
+        source = project / ".highlander" / "runs" / "season-r1"
         trial = source / "trials" / "001-task-a-omp-a01-r01"
         native = trial / "native"
         native.mkdir(parents=True)
@@ -281,6 +283,50 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
             encoding="utf-8",
         )
         (native / "stderr.raw").write_text("", encoding="utf-8")
+        home_redacted_project = str(project).replace(str(Path.home()), "<HOME>")
+        extra_project = self.root / "explicit-project"
+        extra_project.mkdir()
+        extra_project_alias = self.root / "explicit-project-alias"
+        extra_project_alias.symlink_to(extra_project, target_is_directory=True)
+        retained_fixture = json.loads(
+            (
+                Path(__file__).resolve().parents[1]
+                / "results/hb-devhard-hardcore-v1-gpt-5.6-luna-medium-r4"
+                / "trials/001-039-repo-architecture-map-codex-a01-r01/control/app.json"
+            ).read_text(encoding="utf-8")
+        )
+
+        def strings(value):
+            if isinstance(value, dict):
+                for child in value.values():
+                    yield from strings(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from strings(child)
+            elif isinstance(value, str):
+                yield value
+
+        retained_path = next(
+            value
+            for value in strings(retained_fixture)
+            if value.startswith("<HOME>/Documents/")
+            and "/.highlander/upstream/" in value
+        )
+        retained_project = retained_path.split("/.highlander/upstream/", 1)[0]
+        (native / "stdout.raw").write_text(
+            (native / "stdout.raw").read_text(encoding="utf-8")
+            + "\nproject=" + str(project) + "/.highlander/runs/related-run"
+            + "\nalias=" + home_redacted_project + "/.highlander/runs/related-run"
+            + "\nsibling=" + str(project) + "-sibling/private.txt"
+            + "\nupstream=" + str(project) + "/.highlander/upstream/private.txt"
+            + "\nsourceEvidence=" + str(source) + "/trials/record.json"
+            + "\nrunner=" + str(self.runner) + "/README.md"
+            + "\nexplicit=" + str(extra_project) + "/workspace/file"
+            + "\nexplicitAlias=" + str(extra_project_alias) + "/workspace/file"
+            + "\nhistorical=<HOME>/Documents/historical-project/workspace/file"
+            + "\nretained=" + retained_path + "\n",
+            encoding="utf-8",
+        )
         self._write_json(
             native / "execution.json",
             {"returncode": 0, "timed_out": False, "elapsed_seconds": 7.5},
@@ -332,13 +378,78 @@ class HarnessBenchEvidenceTests(unittest.TestCase):
         self._manifest(source)
 
         output = self.root / "public" / "season-r1"
-        verified = export_season_bundle(source, output, self.runner)
+        opaque_path = trial / "native" / "opaque.bin"
+        opaque_path.write_bytes(str(project).encode() + b"/workspace/file" + bytes([255]))
+        self._manifest(trial)
+        self._manifest(source)
+        with self.assertRaisesRegex(PilotEvidenceError, "redaction remains"):
+            export_season_bundle(source, output, self.runner)
+        self.assertFalse(output.exists())
+        self.assertFalse(output.with_name(output.name + ".exporting").exists())
+        opaque_path.unlink()
+        self._manifest(trial)
+        self._manifest(source)
+
+        command = [
+            sys.executable,
+            str(Path(__file__).resolve().parents[1] / "tools" / "hb-evidence.py"),
+            "export-season",
+            "--source",
+            str(source),
+            "--output",
+            str(output),
+            "--runner-repository",
+            str(self.runner),
+            "--project-root",
+            str(extra_project_alias),
+            "--project-root",
+            "<HOME>/Documents/historical-project",
+            "--project-root",
+            retained_project,
+        ]
+        result = subprocess.run(
+            command,
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        verified = json.loads(result.stdout)
 
         self.assertEqual(verified["season_status"], "complete")
         leaderboard = json.loads((output / "leaderboard.json").read_text())
         self.assertEqual(leaderboard["contenders"][0]["rank"], 1)
         self.assertEqual(leaderboard["contenders"][0]["metrics"]["overall_outcome"], 0.75)
+        exported_transcript = (output / "trials/001-task-a-omp-a01-r01/native/stdout.raw").read_text()
+        self.assertIn("<PROJECT_ROOT>/.highlander/runs/related-run", exported_transcript)
+        self.assertNotIn("<PROJECT_ROOT>-sibling/private.txt", exported_transcript)
+        self.assertIn("<PROJECT_ROOT>/.highlander/upstream/private.txt", exported_transcript)
+        self.assertIn("<SOURCE_EVIDENCE_ROOT>/trials/record.json", exported_transcript)
+        self.assertIn("<RUNNER_ROOT>/README.md", exported_transcript)
+        self.assertIn("<PROJECT_ROOT>/workspace/file", exported_transcript)
+        self.assertIn("explicitAlias=<PROJECT_ROOT>/workspace/file", exported_transcript)
+        self.assertIn("retained=<PROJECT_ROOT>/.highlander/upstream/", exported_transcript)
+        self.assertIn("<PROJECT_ROOT>/workspace/file", exported_transcript.split("historical=", 1)[1])
+        self.assertNotIn(str(project), exported_transcript)
+        self.assertNotIn("alias=" + home_redacted_project, exported_transcript)
+        report = json.loads((output / "redaction-report.json").read_text())
+        self.assertIn("<PROJECT_ROOT>", {item["placeholder"] for item in report["replacements"]})
+        self.assertNotIn(str(project), json.dumps(report))
+        self.assertEqual(json.loads((output / "trials/001-task-a-omp-a01-r01/result.json").read_text())["outcome_score"], 0.75)
         verify_season_bundle(output)
+        sealed_manifest = (output / "artifact-manifest.json").read_bytes()
+        with self.assertRaisesRegex(PilotEvidenceError, "immutable"):
+            export_season_bundle(source, output, self.runner)
+        self.assertEqual((output / "artifact-manifest.json").read_bytes(), sealed_manifest)
+
+    def test_season_export_fails_closed_without_a_project_root(self):
+        source = self.root / "nonstandard" / "season"
+        source.mkdir(parents=True)
+        output = self.root / "public" / "missing-project-root"
+        with self.assertRaisesRegex(PilotEvidenceError, "project root"):
+            export_season_bundle(source, output, self.runner)
+        self.assertFalse(output.exists())
+        self.assertFalse(output.with_name(output.name + ".exporting").exists())
 
 
 if __name__ == "__main__":

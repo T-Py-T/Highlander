@@ -247,7 +247,7 @@ def export_pilot_bundle(
             raw = path.read_bytes()
             _reject_secret_material(path.relative_to(temporary), raw)
             for root_value, _ in replacements:
-                if root_value.encode("utf-8") in raw:
+                if _contains_path_root(raw, root_value):
                     raise PilotEvidenceError(
                         f"redaction root remains in {path.relative_to(temporary)}"
                     )
@@ -296,6 +296,7 @@ def export_season_bundle(
     source: str | Path,
     destination: str | Path,
     runner_repository: str | Path,
+    project_roots: Iterable[str | Path] = (),
 ) -> dict[str, Any]:
     """Create an immutable, path-redacted public copy of a scored season."""
 
@@ -313,6 +314,9 @@ def export_season_bundle(
     if destination_root == source_root or source_root in destination_root.parents:
         raise PilotEvidenceError("destination cannot be inside the private source")
 
+    established_project_roots = _season_project_roots(
+        source_supplied, source_root, project_roots
+    )
     source_manifest_path = source_root / "artifact-manifest.json"
     source_artifacts = _verify_private_manifest(
         source_root, _load_json(source_manifest_path, "source manifest")
@@ -322,7 +326,11 @@ def export_season_bundle(
     first_summary = _load_json(source_root / "summary.json", "first-pass summary")
     runner = _runner_provenance(runner_root)
     replacements = _redaction_roots(
-        source_supplied, source_root, runner_supplied, runner_root
+        source_supplied,
+        source_root,
+        runner_supplied,
+        runner_root,
+        project_roots=established_project_roots,
     )
     temporary = destination_root.with_name(destination_root.name + ".exporting")
     if temporary.exists():
@@ -463,10 +471,10 @@ def export_season_bundle(
         for path in _files_below(temporary):
             raw = path.read_bytes()
             _reject_secret_material(path.relative_to(temporary), raw)
-            for root_value, _ in replacements:
-                if root_value.encode("utf-8") in raw:
+            for root_value, placeholder in replacements:
+                if _contains_path_root(raw, root_value):
                     raise PilotEvidenceError(
-                        f"redaction root remains in {path.relative_to(temporary)}"
+                        f"{placeholder} redaction remains in {path.relative_to(temporary)}"
                     )
         _write_public_manifest(temporary)
         destination_root.parent.mkdir(parents=True, exist_ok=True)
@@ -1124,18 +1132,70 @@ def _runner_provenance(root: Path) -> dict[str, Any]:
     return {"commit": commit, "worktree_clean": True, "repository": "<RUNNER_ROOT>"}
 
 
-def _redaction_roots(*paths: Path) -> list[tuple[str, str]]:
+def _season_project_roots(
+    source_supplied: Path,
+    source_root: Path,
+    explicit_roots: Iterable[str | Path],
+) -> list[str]:
+    roots: dict[str, None] = {}
+    for source in (source_supplied, source_root):
+        parts = source.parts
+        for index in range(len(parts) - 2):
+            if parts[index : index + 2] == (".highlander", "runs"):
+                root = Path(*parts[:index])
+                if root.is_absolute():
+                    roots.setdefault(str(root), None)
+    for explicit in explicit_roots:
+        value = str(explicit)
+        if "<HOME>" in value:
+            roots.setdefault(value.rstrip("/"), None)
+            continue
+        root = Path(explicit).expanduser().absolute()
+        if not root.is_dir():
+            raise PilotEvidenceError("explicit project root is not a directory")
+        roots.setdefault(str(root), None)
+        roots.setdefault(str(root.resolve()), None)
+    if not roots:
+        raise PilotEvidenceError(
+            "cannot establish a project root; use --project-root for a nonstandard layout"
+        )
+    return sorted(roots, key=len, reverse=True)
+
+
+def _redaction_roots(
+    *paths: Path, project_roots: Iterable[str] = ()
+) -> list[tuple[str, str]]:
     candidates = [
         (str(paths[0]), "<SOURCE_EVIDENCE_ROOT>"),
         (str(paths[1]), "<SOURCE_EVIDENCE_ROOT>"),
         (str(paths[2]), "<RUNNER_ROOT>"),
         (str(paths[3]), "<RUNNER_ROOT>"),
+        *((root, "<PROJECT_ROOT>") for root in project_roots),
         (str(Path.home()), "<HOME>"),
     ]
     selected: dict[str, str] = {}
     for value, placeholder in candidates:
-        selected.setdefault(value, placeholder)
+        selected.setdefault(value.rstrip("/") if value != "/" else value, placeholder)
+        if str(Path.home()) in value:
+            alias = value.replace(str(Path.home()), "<HOME>")
+            if alias != placeholder:
+                selected.setdefault(alias, placeholder)
     return sorted(selected.items(), key=lambda item: len(item[0]), reverse=True)
+
+
+def _path_root_pattern(value: str) -> re.Pattern[str]:
+    return re.compile(re.escape(value) + r"(?=$|[/\\]|[\s\"',:;])")
+
+
+def _contains_path_root(raw: bytes, value: str) -> bool:
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pattern = re.compile(
+            re.escape(value.encode("utf-8")) + rb"(?=$|[/\\]|[\s\"',:;])"
+        )
+        return pattern.search(raw) is not None
+    return _path_root_pattern(value).search(text) is not None
 
 
 def _sanitize_bytes(
@@ -1147,10 +1207,9 @@ def _sanitize_bytes(
         return raw, {}
     counts: dict[str, int] = {}
     for value, placeholder in replacements:
-        count = text.count(value)
-        if count:
-            text = text.replace(value, placeholder)
-        counts[placeholder] = count
+        pattern = _path_root_pattern(value)
+        text, count = pattern.subn(lambda _: placeholder, text)
+        counts[placeholder] = counts.get(placeholder, 0) + count
     text, encrypted_count = _PROVIDER_ENCRYPTED_FIELD.subn(
         lambda match: (
             match.group("prefix")
