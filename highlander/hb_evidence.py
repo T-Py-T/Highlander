@@ -229,7 +229,9 @@ def export_pilot_bundle(
                 "method": "exact-root replacement plus high-confidence secret scan",
                 "replacements": [
                     {"placeholder": placeholder, "occurrences": counts[placeholder]}
-                    for _, placeholder in replacements
+                    for placeholder in dict.fromkeys(
+                        placeholder for _, placeholder in replacements
+                    )
                 ],
                 "secret_patterns_checked": sorted(_SECRET_PATTERNS),
                 "native_transcripts_exported": True,
@@ -455,7 +457,9 @@ def export_season_bundle(
                 "method": "exact-root replacement plus high-confidence secret scan",
                 "replacements": [
                     {"placeholder": placeholder, "occurrences": counts[placeholder]}
-                    for _, placeholder in replacements
+                    for placeholder in dict.fromkeys(
+                        placeholder for _, placeholder in replacements
+                    )
                 ],
                 "secret_patterns_checked": sorted(_SECRET_PATTERNS),
                 "native_transcripts_exported": True,
@@ -1148,7 +1152,11 @@ def _season_project_roots(
     for explicit in explicit_roots:
         value = str(explicit)
         if "<HOME>" in value:
-            roots.setdefault(value.rstrip("/"), None)
+            normalized = value.rstrip("/")
+            roots.setdefault(normalized, None)
+            roots.setdefault(
+                normalized.replace("<HOME>", str(Path.home()), 1), None
+            )
             continue
         root = Path(explicit).expanduser().absolute()
         if not root.is_dir():
@@ -1183,18 +1191,18 @@ def _redaction_roots(
     return sorted(selected.items(), key=lambda item: len(item[0]), reverse=True)
 
 
-def _path_root_pattern(value: str) -> re.Pattern[str]:
-    return re.compile(re.escape(value) + r"(?=$|[/\\]|[\s\"',:;])")
+def _path_root_pattern(value: str | bytes) -> re.Pattern[str] | re.Pattern[bytes]:
+    continuation = r"(?![\w-]|\.[\w-])"
+    if isinstance(value, bytes):
+        continuation = continuation.encode("ascii")
+    return re.compile(re.escape(value) + continuation)
 
 
 def _contains_path_root(raw: bytes, value: str) -> bool:
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
-        pattern = re.compile(
-            re.escape(value.encode("utf-8")) + rb"(?=$|[/\\]|[\s\"',:;])"
-        )
-        return pattern.search(raw) is not None
+        return _path_root_pattern(value.encode("utf-8")).search(raw) is not None
     return _path_root_pattern(value).search(text) is not None
 
 

@@ -87,8 +87,11 @@ historical roots, repeat `--project-root PATH` on `export-season`; exports fail
 closed when no project root can be established. The exporter redacts supplied,
 resolved, and home-redacted spellings with `<PROJECT_ROOT>`, preserves the more
 specific evidence and runner placeholders, and scans the same roots before
-sealing. The public report contains placeholder names and replacement counts,
-not root values.
+sealing. An absolute `--project-root` must name an existing directory. To name a
+historical root that no longer exists, pass its `<HOME>/...` spelling; the
+exporter checks both that alias and its home-expanded spelling without requiring
+the old directory. The public report contains one row per placeholder with its
+replacement count, not root values.
 
 ## Three control proofs
 
