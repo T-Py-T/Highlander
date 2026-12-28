@@ -2,6 +2,8 @@
 
 [![Highlander checks](https://github.com/T-Py-T/Highlander/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/T-Py-T/Highlander/actions/workflows/checks.yml)
 
+`pre-commit run --all-files` is the authoritative local gate. If organization billing blocks GitHub Actions from running, a blocked badge or workflow run does not indicate a code failure.
+
 **Same model, same task, same clock. The only thing that changes is the coding-agent harness.**
 
 Give six agents one repository, one task, and one frozen model, and the diffs still diverge. Highlander is the gauntlet that keeps the model as a control and scores what the harness did with it: tools, memory, permissions, recovery, and the receipts. You can inspect a published season, or run a free fake match, without an account.
@@ -126,7 +128,7 @@ python3 -m pip install --upgrade pip pre-commit
 pre-commit run --all-files --verbose
 ```
 
-That gate runs unit tests, compile, `doctor` on the fake match, and evidence verification. It does not call a model.
+That gate runs unit tests, compile, `doctor` on the fake match, and evidence verification. It does not call a model. If organization billing blocks GitHub Actions, rely on `pre-commit run --all-files` as the authoritative local gate (see [docs/QUICKSTART.md](docs/QUICKSTART.md#local-gate-and-ci)).
 
 ## Contributing
 

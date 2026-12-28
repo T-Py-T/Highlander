@@ -29,6 +29,8 @@ Run the complete local gate:
 pre-commit run --all-files --verbose
 ```
 
+`pre-commit run --all-files` is the authoritative local gate, and GitHub Actions runs the same checks on pull requests. If organization billing blocks GitHub Actions from running, a blocked workflow run does not indicate a code failure. When remote Actions is unavailable, run `python3 tools/highlander.py doctor examples/matches/fake-t001.json` and `pre-commit run --all-files --verbose` locally and report their results in your pull request (see [Pull requests](#pull-requests)).
+
 ## Where to help
 
 Open issues labeled `wayfinder:task` are scoped work with acceptance criteria; comment on one before starting. Issues labeled `wayfinder:map` or `wayfinder:grilling` are maintainer planning: discuss there, but expect decisions to come from the maintainers. Documentation fixes and bug reports need no label.
